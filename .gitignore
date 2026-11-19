@@ -1,0 +1,11 @@
+.DS_Store
+__pycache__/
+# claude.ai artifact copy of the home page
+_artifact_home.html
+# LaTeX build files
+syllabus/*.aux
+syllabus/*.fdb_latexmk
+syllabus/*.fls
+syllabus/*.log
+syllabus/*.out
+syllabus/syllabus.pdf
