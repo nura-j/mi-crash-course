@@ -1,92 +1,98 @@
+<section class="lesson-top">
+<div class="eyebrow">Lesson 3 · needs lesson 1</div>
+<h1>Activation patching</h1>
+<p class="lede">In lesson 1 you saw where the model's preference for <em>is</em> becomes visible. Visible is not the same as caused. In this lesson you copy one activation from one run into another and measure what comes back. By the end you will have run that experiment on Pythia-70M, and you will know which of your conclusions would change if you had set it up differently.</p>
+<div class="facts"><span><strong>25 min</strong> reading</span><span><strong>3</strong> short videos, 13 min</span><span><strong>30 min</strong> notebook</span><span>Laptop CPU; one optional part on Colab</span></div>
+<div class="actions"><a class="btn primary" href="https://colab.research.google.com/github/nura-j/mi-crash-course/blob/main/notebooks/03_patching.ipynb">Open in Colab</a><a class="btn secondary" href="../notebooks/03_patching.ipynb" download>Download notebook</a></div>
+<div class="otp" aria-label="On this page">
+<button type="button" data-jump="s31">3.1 Clean and corrupted runs</button>
+<button type="button" data-jump="s32">3.2 Denoising and noising</button>
+<button type="button" data-jump="s33">3.3 Patching every layer and position</button>
+<button type="button" data-jump="s34">3.4 Choices that change the answer</button>
+<button type="button" data-jump="s35">3.5 Reporting what you found</button>
+<button type="button" data-jump="s36">3.6 Break it</button>
+<button type="button" data-jump="s37">3.7 Check your understanding</button>
+<button type="button" data-jump="s38">3.8 Summary and further reading</button>
+</div>
+</section>
 
-    <section class="lesson-top">
-      <div class="eyebrow">Lesson 3 · needs lesson 1</div>
-      <h1>Activation patching</h1>
-      <p class="lede">In lesson 1 you saw where the model's preference for <em>is</em> becomes visible. Visible is not the same as caused. In this lesson you copy one activation from one run into another and measure what comes back. By the end you will have run that experiment on Pythia-70M, and you will know which of your conclusions would change if you had set it up differently.</p>
-      <div class="facts"><span><strong>25 min</strong> reading</span><span><strong>3</strong> short videos, 13 min</span><span><strong>30 min</strong> notebook</span><span>Laptop CPU; one optional part on Colab</span></div>
-      <div class="actions"><span class="btn off" aria-disabled="true">Open in Colab (at launch)</span><span class="btn off" aria-disabled="true">Download notebook (at launch)</span></div>
-      <div class="otp" aria-label="On this page">
-        <button type="button" data-jump="s31">3.1 Clean and corrupted runs</button>
-        <button type="button" data-jump="s32">3.2 Denoising and noising</button>
-        <button type="button" data-jump="s33">3.3 Patching every layer and position</button>
-        <button type="button" data-jump="s34">3.4 Choices that change the answer</button>
-        <button type="button" data-jump="s35">3.5 Reporting what you found</button>
-        <button type="button" data-jump="s36">3.6 Break it</button>
-        <button type="button" data-jump="s37">3.7 Check your understanding</button>
-        <button type="button" data-jump="s38">3.8 Summary and further reading</button>
-      </div>
-    </section>
-
-    <section class="lsec" id="s31">
-      <h2><span class="sn">3.1</span>Clean and corrupted runs</h2>
-      <div class="video"><div class="thumb"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8,5 19,12 8,19" fill="#FFFFFF"/></svg></div><div class="vt"><strong>Short video · 4 min</strong><span>Building up the experiment. Recording in December; the text below covers the same ground.</span></div></div>
-      <p class="prose">An experiment needs two inputs that differ in one controlled way. Here is the pair we use throughout this lesson:</p>
-      <div class="scroll"><table class="pair">
-        <thead><tr><th>Run</th><th>Input</th><th>Model prefers</th><th>Logit difference, <em>is</em> − <em>are</em></th></tr></thead>
-        <tbody>
-          <tr><td>Clean</td><td><em>The key to the cabinets</em></td><td><em>is</em></td><td>positive</td></tr>
-          <tr><td>Corrupted</td><td><em>The keys to the cabinet</em></td><td><em>are</em></td><td>negative</td></tr>
-        </tbody>
-      </table></div>
-      <p class="prose">Both sentences have the same number of tokens, so each position in one lines up with a position in the other. That alignment is what makes patching possible: we can take the activation at layer 2, position 3 of the clean run and put it in exactly the same place in the corrupted run.</p>
+<section class="lsec" id="s31">
+<h2><span class="sn">3.1</span>Clean and corrupted runs</h2>
+<div class="video"><div class="thumb"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8,5 19,12 8,19" fill="#FFFFFF"/></svg></div><div class="vt"><strong>Short video · 4 min</strong><span>Building up the experiment. Recording in December; the text below covers the same ground.</span></div></div>
+<p class="prose">An experiment needs two inputs that differ in one controlled way. Here is the pair we use throughout this lesson:</p>
+<div class="scroll"><table class="pair">
+<thead><tr><th>Run</th><th>Input</th><th>Model prefers</th><th>Logit difference, <em>is</em> − <em>are</em></th></tr></thead>
+<tbody>
+<tr><td>Clean</td><td><em>The key to the cabinets</em></td><td><em>is</em></td><td>+2.52</td></tr>
+<tr><td>Corrupted</td><td><em>The keys to the cabinet</em></td><td><em>are</em></td><td>−2.84</td></tr>
+</tbody></table></div>
+<p class="prose">Both sentences have the same number of tokens, so each position in one lines up with a position in the other. That alignment is what makes patching possible: we can take the activation at layer 2, position 3 of the clean run and put it in exactly the same place in the corrupted run.</p>
 <pre class="code"><span class="k">import</span> torch
+<span class="k">import</span> matplotlib.pyplot <span class="k">as</span> plt
 <span class="k">from</span> functools <span class="k">import</span> partial
-<span class="k">from</span> transformer_lens <span class="k">import</span> HookedTransformer, utils
+<span class="k">from</span> transformer_lens <span class="k">import</span> utils
 
-model = HookedTransformer.from_pretrained(<span class="s">"pythia-70m-deduped"</span>)   <span class="c"># 6 layers, d_model = 512</span>
+<span class="k">import</span> agreement <span class="k">as</span> ag
+<span class="k">import</span> plots
+<span class="k">from</span> grading <span class="k">import</span> check
 
-clean   = model.to_tokens(<span class="s">"The key to the cabinets"</span>)
-corrupt = model.to_tokens(<span class="s">"The keys to the cabinet"</span>)
+torch.set_grad_enabled(False)
+model = ag.load_model()  <span class="c"># 6 layers, d_model = 512</span>
+
+clean   = model.to_tokens(ag.ANCHOR.clean)  <span class="c"># "The key to the cabinets"</span>
+corrupt = model.to_tokens(ag.ANCHOR.corrupt)  <span class="c"># "The keys to the cabinet"</span>
 <span class="k">assert</span> clean.shape == corrupt.shape
 
 IS, ARE = model.to_single_token(<span class="s">" is"</span>), model.to_single_token(<span class="s">" are"</span>)
 
 <span class="k">def</span> logit_diff(logits):
-    <span class="k">return</span> logits[0, -1, IS] - logits[0, -1, ARE]</pre>
-      <div class="tip"><h4>Choosing the corruption is choosing the question</h4><p>This pair flips the number of both nouns, so the subject and the attractor (<em>cabinets</em>) change together. In the notebook you build a second corruption that flips only the subject, and check whether the picture moves.</p></div>
-    </section>
+    <span class="k">return</span> (logits[:, -1, IS] - logits[:, -1, ARE]).mean()
 
-    <section class="lsec" id="s32">
-      <h2><span class="sn">3.2</span>Denoising and noising</h2>
-      <p class="prose">There are two directions to patch in, and they answer different questions.</p>
-      <div class="scroll"><table class="pair">
-        <thead><tr><th>Experiment</th><th>Run the model on</th><th>Patch in an activation from</th><th>Question it answers</th></tr></thead>
-        <tbody>
-          <tr><td>Denoising</td><td>the corrupted input</td><td>the clean run</td><td>Is this activation <strong>enough</strong> to bring the clean behaviour back?</td></tr>
-          <tr><td>Noising</td><td>the clean input</td><td>the corrupted run</td><td>Is this activation <strong>needed</strong> for the clean behaviour?</td></tr>
-        </tbody>
-      </table></div>
-      <p class="prose">The two can disagree. If the model computes the same thing along two paths, noising either one alone changes little, because the other path still carries it; denoising either one alone may restore a lot. Neither result is wrong. They answer different questions, so say which one you ran.</p>
-      <figure class="figure" role="img" aria-label="Schematic of denoising: the corrupted sentence runs through six layers, and one clean activation is copied in at one layer and one position.">
+print(<span class="s">f"clean {logit_diff(model(clean)):+.2f}   corrupted {logit_diff(model(corrupt)):+.2f}"</span>)</pre>
+<div class="out text">clean +2.52   corrupted -2.84</div>
+<div class="tip"><h4>Choosing the corruption is choosing the question</h4><p>This pair flips the number of both nouns, so the subject and the attractor (<em>cabinets</em>) change together. In section 3.3 you try a second corruption that flips only the subject, and check whether the picture moves.</p></div>
+</section>
+
+<section class="lsec" id="s32">
+<h2><span class="sn">3.2</span>Denoising and noising</h2>
+<p class="prose">There are two directions to patch in, and they answer different questions.</p>
+<div class="scroll"><table class="pair">
+<thead><tr><th>Experiment</th><th>Run the model on</th><th>Patch in an activation from</th><th>Question it answers</th></tr></thead>
+<tbody>
+<tr><td>Denoising</td><td>the corrupted input</td><td>the clean run</td><td>Is this activation <strong>enough</strong> to bring the clean behaviour back?</td></tr>
+<tr><td>Noising</td><td>the clean input</td><td>the corrupted run</td><td>Is this activation <strong>needed</strong> for the clean behaviour?</td></tr>
+</tbody></table></div>
+<p class="prose">The two can disagree. If the model computes the same thing along two paths, noising either one alone changes little, because the other path still carries it; denoising either one alone may restore a lot. Neither result is wrong. They answer different questions, so say which one you ran.</p>
+<figure class="figure" role="img" aria-label="Schematic of denoising: the corrupted sentence runs through six layers, and one clean activation is copied in at one layer and one position.">
         <svg viewBox="0 0 700 220" xmlns="http://www.w3.org/2000/svg">
-          <style>.l{font:500 13px var(--sans);fill:var(--fg)}.t{font:13px var(--mono);fill:var(--fg)}.s{font:12px var(--sans);fill:var(--muted)}.b{fill:var(--bg);stroke:var(--line);stroke-width:1.2}.h{fill:var(--navy-tint);stroke:var(--navy);stroke-width:1.8}.ln{stroke:var(--line);stroke-width:1.2}</style>
-          <text class="l" x="12" y="26">Clean run</text>
-          <rect x="12" y="36" width="190" height="32" fill="var(--panel)" stroke="var(--line)"/><text class="t" x="22" y="57">The key to the cabinets</text>
-          <line class="ln" x1="202" y1="52" x2="560" y2="52"/>
-          <rect class="b" x="230" y="38" width="34" height="28"/><rect class="h" x="286" y="38" width="34" height="28"/><rect class="b" x="342" y="38" width="34" height="28"/><rect class="b" x="398" y="38" width="34" height="28"/><rect class="b" x="454" y="38" width="34" height="28"/><rect class="b" x="510" y="38" width="34" height="28"/>
-          <text class="l" x="12" y="146">Corrupted run</text>
-          <rect x="12" y="156" width="190" height="32" fill="var(--panel)" stroke="var(--line)"/><text class="t" x="22" y="177">The keys to the cabinet</text>
-          <line class="ln" x1="202" y1="172" x2="560" y2="172"/>
-          <rect class="b" x="230" y="158" width="34" height="28"/><rect class="h" x="286" y="158" width="34" height="28"/><rect class="b" x="342" y="158" width="34" height="28"/><rect class="b" x="398" y="158" width="34" height="28"/><rect class="b" x="454" y="158" width="34" height="28"/><rect class="b" x="510" y="158" width="34" height="28"/>
+          <style>.fg-l{font:500 13px var(--sans);fill:var(--fg)}.fg-t{font:13px var(--mono);fill:var(--fg)}.fg-s{font:12px var(--sans);fill:var(--muted)}.fg-b{fill:var(--bg);stroke:var(--line);stroke-width:1.2}.fg-h{fill:var(--navy-tint);stroke:var(--navy);stroke-width:1.8}.fg-ln{stroke:var(--line);stroke-width:1.2}</style>
+          <text class="fg-l" x="12" y="26">Clean run</text>
+          <rect x="12" y="36" width="190" height="32" fill="var(--panel)" stroke="var(--line)"/><text class="fg-t" x="22" y="57">The key to the cabinets</text>
+          <line class="fg-ln" x1="202" y1="52" x2="560" y2="52"/>
+          <rect class="fg-b" x="230" y="38" width="34" height="28"/><rect class="fg-h" x="286" y="38" width="34" height="28"/><rect class="fg-b" x="342" y="38" width="34" height="28"/><rect class="fg-b" x="398" y="38" width="34" height="28"/><rect class="fg-b" x="454" y="38" width="34" height="28"/><rect class="fg-b" x="510" y="38" width="34" height="28"/>
+          <text class="fg-l" x="12" y="146">Corrupted run</text>
+          <rect x="12" y="156" width="190" height="32" fill="var(--panel)" stroke="var(--line)"/><text class="fg-t" x="22" y="177">The keys to the cabinet</text>
+          <line class="fg-ln" x1="202" y1="172" x2="560" y2="172"/>
+          <rect class="fg-b" x="230" y="158" width="34" height="28"/><rect class="fg-h" x="286" y="158" width="34" height="28"/><rect class="fg-b" x="342" y="158" width="34" height="28"/><rect class="fg-b" x="398" y="158" width="34" height="28"/><rect class="fg-b" x="454" y="158" width="34" height="28"/><rect class="fg-b" x="510" y="158" width="34" height="28"/>
           <path d="M303 66 L303 148" stroke="var(--navy)" stroke-width="2" fill="none"/><polygon points="297,146 309,146 303,157" fill="var(--navy)"/>
-          <text class="l" x="314" y="106">copy one clean activation</text><text class="s" x="314" y="124">one layer, one position</text>
-          <rect x="572" y="36" width="116" height="32" fill="var(--bg)" stroke="var(--fg)"/><text class="t" x="582" y="57">is − are &gt; 0</text>
-          <rect x="572" y="156" width="116" height="32" fill="var(--bg)" stroke="var(--fg)"/><text class="t" x="582" y="177">is − are = ?</text>
-          <text class="s" x="230" y="210">layers 0–5 of Pythia-70M</text>
+          <text class="fg-l" x="314" y="106">copy one clean activation</text><text class="fg-s" x="314" y="124">one layer, one position</text>
+          <rect x="572" y="36" width="116" height="32" fill="var(--bg)" stroke="var(--fg)"/><text class="fg-t" x="582" y="57">is − are &gt; 0</text>
+          <rect x="572" y="156" width="116" height="32" fill="var(--bg)" stroke="var(--fg)"/><text class="fg-t" x="582" y="177">is − are = ?</text>
+          <text class="fg-s" x="230" y="210">layers 0–5 of Pythia-70M</text>
         </svg>
       </figure>
-    </section>
+</section>
 
-    <section class="lsec" id="s33">
-      <h2><span class="sn">3.3</span>Patching every layer and position</h2>
-      <div class="video"><div class="thumb"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8,5 19,12 8,19" fill="#FFFFFF"/></svg></div><div class="vt"><strong>Short video · 5 min</strong><span>Reading the heatmap, as a screen capture of this code running. Recording in December.</span></div></div>
-      <p class="prose">Now run denoising at every layer and every position. For each one, record how much of the gap between the corrupted and clean logit difference the patch closes. We call this <strong>recovery</strong>: 0 means nothing came back, 1 means the clean behaviour is fully restored.</p>
+<section class="lsec" id="s33">
+<h2><span class="sn">3.3</span>Patching every layer and position</h2>
+<div class="video"><div class="thumb"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8,5 19,12 8,19" fill="#FFFFFF"/></svg></div><div class="vt"><strong>Short video · 5 min</strong><span>Reading the heatmap, as a screen capture of this code running. Recording in December.</span></div></div>
+<p class="prose">Now run denoising at every layer and every position. For each one, record how much of the gap between the corrupted and clean logit difference the patch closes. We call this <strong>recovery</strong>: 0 means nothing came back, 1 means the clean behaviour is fully restored.</p>
 <pre class="code">clean_logits, clean_cache = model.run_with_cache(clean)
 clean_ld   = logit_diff(clean_logits).item()
 corrupt_ld = logit_diff(model(corrupt)).item()
 
 <span class="k">def</span> patch_resid(resid, hook, pos):
-    resid[:, pos] = clean_cache[hook.name][:, pos]   <span class="c"># resid: [batch, pos, d_model]</span>
+    resid[:, pos] = clean_cache[hook.name][:, pos]  <span class="c"># resid: [batch, pos, d_model]</span>
     <span class="k">return</span> resid
 
 n_pos = clean.shape[1]
@@ -96,42 +102,177 @@ recovery = torch.zeros(model.cfg.n_layers, n_pos)
         hook = (utils.get_act_name(<span class="s">"resid_pre"</span>, layer), partial(patch_resid, pos=pos))
         patched_ld = logit_diff(model.run_with_hooks(corrupt, fwd_hooks=[hook])).item()
         recovery[layer, pos] = (patched_ld - corrupt_ld) / (clean_ld - corrupt_ld)</pre>
-      <div class="out">Output: a heatmap with one row per layer and one column per token. It appears here when you run the cell in the notebook.</div>
-      <p class="prose">Read the heatmap from the subject token onwards. Where along the layers does the information about number leave the subject and arrive at the final position? The notebook then repeats the experiment for each attention head and each MLP, which tells you which components carry it.</p>
-    </section>
+<figure class="figure"><img src="figures/lesson3_heatmap.png" alt="Heatmap of recovery by layer and position for the anchor pair. The key column is between 0.87 and 1.32 at every layer; the to column reaches 0.25 at layers 3 and 4; the last position reaches 0.18 at layer 5; everything else is near zero."><figcaption>Each cell is the recovery after copying one clean residual-stream vector (<code>resid_pre</code>) into the corrupted run.</figcaption></figure>
+<p class="prose">Read the heatmap from the subject token onwards. The clean vector at <em>key</em> restores the behaviour at every layer, even just before the last one (0.87). A smaller part of the information shows up at the preposition <em>to</em> in layers 3 and 4 (0.25 and 0.24), and by layer 5 a little has reached the final position (0.18). So most of the number information stays on the subject token until the last layer, and is moved to the end of the sentence there.</p>
+<p class="prose">Recovery can go above 1. At layer 0, restoring <em>key</em> gives <em>The key to the cabinet</em>: a singular subject with a singular attractor, which is an easier sentence than the clean one.</p>
+<p class="prose">One pair is an anecdote, so the notebook repeats this on 100 pairs from the shared dataset, with two corruptions.</p>
+<pre class="code">pairs = ag.make_pairs(<span class="s">"pp"</span>, 100)
+good, bad = ag.answer_ids(model, pairs)
+tokens = {field: ag.to_tokens(model, pairs, field) <span class="k">for</span> field <span class="k">in</span> (<span class="s">"clean"</span>, <span class="s">"corrupt"</span>, <span class="s">"corrupt_subject"</span>)}
 
-    <section class="lsec" id="s34">
-      <h2><span class="sn">3.4</span>Choices that change the answer</h2>
-      <div class="video"><div class="thumb"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8,5 19,12 8,19" fill="#FFFFFF"/></svg></div><div class="vt"><strong>Short video · 4 min</strong><span>The same trace under two corruptions. Recording in December.</span></div></div>
-      <p class="prose">Two choices you made without thinking can change which components look important.</p>
-      <ul class="prose">
-        <li><strong>The corruption.</strong> We swapped tokens. A common alternative adds Gaussian noise to the subject's embeddings. Noise can push activations into states the model never sees in normal text.</li>
-        <li><strong>The metric.</strong> We used the logit difference. The probability of <em>is</em> is easier to read, but it saturates near 0 and 1 and can hide real effects.</li>
-      </ul>
-      <p class="prose">Zhang and Nanda (2024) show that both choices can change the conclusions of a patching study. The fix is cheap: run more than one setting and report the conclusions that hold in all of them.</p>
-      <div class="tip contrast"><h4><span class="chip contrast">Second case</span> Factual recall in GPT-2 XL</h4><p>The best-known patching study traces where GPT-2 XL recalls facts such as <em>The Eiffel Tower is in Paris</em> (Meng et al. 2022). In the optional Colab part of the notebook you repeat that trace twice, once with Gaussian noise and once with token swaps, and compare the two pictures.</p></div>
-    </section>
+<span class="k">def</span> mean_ld(logits):
+    <span class="k">return</span> ag.logit_diff(logits, good, bad).mean().item()
 
-    <section class="lsec" id="s35">
-      <h2><span class="sn">3.5</span>Reporting what you found</h2>
-      <p class="prose">Report recovery with the setting that produced it: denoising or noising, the corruption, the metric and the sentence set. Avoid reading recovery as a share. A head with recovery 0.38 is not "38% of the mechanism". Effects of components do not add up, and several components can each recover most of the effect on their own.</p>
-    </section>
+<span class="k">def</span> copy_pos(resid, hook, pos, source):
+    resid[:, pos] = source[hook.name][:, pos]
+    <span class="k">return</span> resid
 
-    <section class="lsec" id="s36">
-      <h2><span class="sn">3.6</span>Break it</h2>
-      <div class="breakit">
-        <h3>Stress-test your heatmap</h3>
-        <ol>
-          <li>Replace the metric with the probability of <em>is</em>. Rerun the heatmap. Which cells change their rank?</li>
-          <li>Replace the token swap with Gaussian noise on the subject's embeddings, at three times the embedding standard deviation, as in Meng et al. (2022). Rerun.</li>
-          <li>Write down only the conclusions that hold in all three settings. Those are the ones you may report.</li>
-        </ol>
-      </div>
-    </section>
+<span class="k">def</span> patch_grid(run_on, source_tokens, metric=mean_ld):
+    <span class="s">"""Copy resid_pre from the source run into the other run; 0 = no change, 1 = the source run's metric."""</span>
+    source_logits, source = model.run_with_cache(source_tokens)
+    start, end = metric(model(run_on)), metric(source_logits)
+    grid = torch.zeros(6, run_on.shape[1])
+    <span class="k">for</span> layer <span class="k">in</span> range(6):
+        <span class="k">for</span> pos <span class="k">in</span> range(run_on.shape[1]):
+            hook = (<span class="s">f"blocks.{layer}.hook_resid_pre"</span>, partial(copy_pos, pos=pos, source=source))
+            grid[layer, pos] = (metric(model.run_with_hooks(run_on, fwd_hooks=[hook])) - start) / (end - start)
+    <span class="k">return</span> grid
 
-    <section class="lsec" id="s37">
-      <h2><span class="sn">3.7</span>Check your understanding</h2>
-      <div class="quiz">
+grids = {<span class="s">"Both nouns flipped"</span>: patch_grid(tokens[<span class="s">"corrupt"</span>], tokens[<span class="s">"clean"</span>]),
+         <span class="s">"Only the subject flipped"</span>: patch_grid(tokens[<span class="s">"corrupt_subject"</span>], tokens[<span class="s">"clean"</span>])}
+
+fig, axes = plt.subplots(1, 2, figsize=(10.5, 3.4), sharey=True)
+<span class="k">for</span> ax, (title, grid) <span class="k">in</span> zip(axes, grids.items()):
+    plots.heatmap(ax, grid, range(6), [<span class="s">"&lt;bos&gt;"</span>, <span class="s">"The"</span>, <span class="s">"subject"</span>, <span class="s">"prep"</span>, <span class="s">"the"</span>, <span class="s">"attractor"</span>], title=title, limit=1.25)
+axes[1].set_ylabel(<span class="s">""</span>)
+plt.tight_layout(); plt.show()</pre>
+<figure class="figure"><img src="figures/lesson3_two_corruptions.png" alt="Two heatmaps of recovery averaged over 100 pairs. With both nouns flipped, the subject column runs from 1.23 to 0.88 and the attractor column is about minus 0.2 in the early layers. With only the subject flipped, the subject column runs from 1.00 to 0.71 and the attractor column is zero in the early layers and 0.27 at layer 5."><figcaption>Mean over 100 <code>pp</code> pairs. Left: both nouns flipped. Right: only the subject flipped.</figcaption></figure>
+<p class="prose">The subject column dominates under both corruptions. The attractor column does not behave the same way. With both nouns flipped, restoring the clean attractor makes things <em>worse</em> (−0.21), because the clean attractor has the wrong number for the verb. When only the subject is flipped, the attractor is identical in both runs, so there is nothing to patch and the cell is 0. The attractor effect is real, but only one of the two corruptions can show it.</p>
+<p class="prose">The same loop over components tells you what carries the information.</p>
+<pre class="code">_, source = model.run_with_cache(tokens[<span class="s">"clean"</span>])
+corrupt_ld, clean_ld = mean_ld(model(tokens[<span class="s">"corrupt"</span>])), mean_ld(model(tokens[<span class="s">"clean"</span>]))
+
+<span class="k">def</span> copy_head(z, hook, head):
+    z[:, :, head] = source[hook.name][:, :, head]
+    <span class="k">return</span> z
+
+<span class="k">def</span> copy_all(act, hook):
+    <span class="k">return</span> source[hook.name]
+
+<span class="k">def</span> recovered(hook):
+    ld = mean_ld(model.run_with_hooks(tokens[<span class="s">"corrupt"</span>], fwd_hooks=[hook]))
+    <span class="k">return</span> (ld - corrupt_ld) / (clean_ld - corrupt_ld)
+
+heads = torch.tensor([[recovered((<span class="s">f"blocks.{l}.attn.hook_z"</span>, partial(copy_head, head=h)))
+                       <span class="k">for</span> h <span class="k">in</span> range(8)] <span class="k">for</span> l <span class="k">in</span> range(6)])
+mlps = torch.tensor([recovered((<span class="s">f"blocks.{l}.hook_mlp_out"</span>, copy_all)) <span class="k">for</span> l <span class="k">in</span> range(6)])</pre>
+<figure class="figure"><img src="figures/lesson3_components_figure.png" alt="Heatmap of recovery for each of the 48 heads and 6 MLPs. The largest values are MLP 0 at 0.93, head 5.5 at 0.80, MLP 4 at 0.41, MLP 1 at 0.28, head 2.3, MLP 3 at 0.23 and head 4.0 at 0.22."><figcaption>Recovery when one component's clean output is copied into the corrupted run at all positions, 100 pairs. We write head 5.5 for layer 5, head 5.</figcaption></figure>
+<p class="prose">Two components stand out. MLP 0 recovers 0.93: it processes each token on its own at the start, so its output at the subject is almost the subject's identity. Head 5.5 recovers 0.80, more than three times any other head. It is the head you switched off in lesson 0, the one that looks from the last position straight back at the subject. Heads 2.3 and 4.0 recover about 0.2 each, which fits the small detour through the preposition in the heatmap.</p>
+<p class="prose">Do the two directions agree for these components?</p>
+<pre class="code"><span class="k">def</span> swap(act, hook, cache, head=None):
+    <span class="k">if</span> head <span class="k">is</span> None:
+        <span class="k">return</span> cache[hook.name]
+    act[:, :, head] = cache[hook.name][:, :, head]
+    <span class="k">return</span> act
+
+<span class="k">def</span> both_directions(corruption, layer, head=None):
+    hook_name = <span class="s">f"blocks.{layer}.hook_mlp_out"</span> <span class="k">if</span> head <span class="k">is</span> None <span class="k">else</span> <span class="s">f"blocks.{layer}.attn.hook_z"</span>
+    run = <span class="k">lambda</span> toks, hooks=[]: mean_ld(model.run_with_hooks(toks, fwd_hooks=hooks))
+    gap = run(tokens[<span class="s">"clean"</span>]) - run(tokens[corruption])
+    _, corrupt_cache = model.run_with_cache(tokens[corruption])
+    fixed = run(tokens[corruption], [(hook_name, partial(swap, cache=source, head=head))])
+    broken = run(tokens[<span class="s">"clean"</span>], [(hook_name, partial(swap, cache=corrupt_cache, head=head))])
+    <span class="k">return</span> (fixed - run(tokens[corruption])) / gap, (run(tokens[<span class="s">"clean"</span>]) - broken) / gap
+
+print(<span class="s">"                 both nouns flipped     only the subject flipped"</span>)
+print(<span class="s">"component        denoising   noising    denoising   noising"</span>)
+<span class="k">for</span> layer, head <span class="k">in</span> [(5, 5), (4, 0), (2, 3), (0, None), (4, None)]:
+    a, b = both_directions(<span class="s">"corrupt"</span>, layer, head)
+    c, d = both_directions(<span class="s">"corrupt_subject"</span>, layer, head)
+    name = <span class="s">f"MLP {layer}"</span> <span class="k">if</span> head <span class="k">is</span> None <span class="k">else</span> <span class="s">f"head {layer}.{head}"</span>
+    print(<span class="s">f"{name:15} {a:10.2f} {b:9.2f} {c:12.2f} {d:9.2f}"</span>)</pre>
+<div class="out text">                 both nouns flipped     only the subject flipped
+component        denoising   noising    denoising   noising
+head 5.5              0.80      0.80         0.65      0.67
+head 4.0              0.22      0.23         0.20      0.19
+head 2.3              0.23      0.24         0.25      0.26
+MLP 0                 0.93      0.94         0.93      0.93
+MLP 4                 0.41      0.40         0.20      0.21</div>
+<p class="prose">Here they do, closely, under both corruptions: head 5.5 is enough to restore most of the behaviour, and corrupting it removes most of the behaviour. Be careful with the first pair of columns, though. Flipping both nouns of a mismatched sentence gives another mismatched sentence, so averaged over a balanced dataset the two directions are nearly mirror images and could hardly disagree. The subject-only corruption has no such symmetry, which makes its agreement the better evidence.</p>
+</section>
+
+<section class="lsec" id="s34">
+<h2><span class="sn">3.4</span>Choices that change the answer</h2>
+<div class="video"><div class="thumb"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8,5 19,12 8,19" fill="#FFFFFF"/></svg></div><div class="vt"><strong>Short video · 4 min</strong><span>The same trace under two corruptions. Recording in December.</span></div></div>
+<p class="prose">Two choices you made without thinking can change which components look important.</p>
+<ul class="prose">
+<li><strong>The corruption.</strong> We swapped tokens. A common alternative adds Gaussian noise to the subject's embeddings. Noise can push activations into states the model never sees in normal text.</li>
+<li><strong>The metric.</strong> We used the logit difference. The probability of <em>is</em> is easier to read, but it saturates near 0 and 1 and can hide real effects.</li>
+</ul>
+<p class="prose">Zhang and Nanda (2024) show that both choices can change the conclusions of a patching study. The fix is cheap: run more than one setting and report the conclusions that hold in all of them.</p>
+<div class="tip contrast"><h4><span class="chip contrast">Second case</span> Factual recall in GPT-2 XL</h4><p>The best-known patching study traces where GPT-2 XL recalls facts such as <em>The Eiffel Tower is in Paris</em> (Meng et al. 2022). In the optional Colab part of the notebook you repeat that trace twice, once with Gaussian noise and once with token swaps, and compare the two pictures. This part needs a GPU and has not been run for this page, so we report no result for it.</p></div>
+</section>
+
+<section class="lsec" id="s35">
+<h2><span class="sn">3.5</span>Reporting what you found</h2>
+<p class="prose">Report recovery with the setting that produced it: denoising or noising, the corruption, the metric and the sentence set. For example: <em>denoising head 5.5 at all positions recovers 0.80 of the logit difference, on 100 prepositional-phrase pairs with both nouns flipped.</em></p>
+<p class="prose">Avoid reading recovery as a share. Head 5.5 with recovery 0.80 is not "80% of the mechanism". Effects of components do not add up: MLP 0 and head 5.5 together would already account for 1.73. They lie on the same path, one after the other, so each can restore most of the behaviour on its own.</p>
+</section>
+
+<section class="lsec" id="s36">
+<h2><span class="sn">3.6</span>Break it</h2>
+<div class="breakit"><h3>Stress-test your heatmap</h3><ol>
+<li>Replace the metric with the probability of the correct verb. Rerun the heatmap. Which cells change?</li>
+<li>Replace the token swap with Gaussian noise on the subject's embedding, at three times the embedding standard deviation, as in Meng et al. (2022). Rerun.</li>
+<li>Write down only the conclusions that hold in all three settings. Those are the ones you may report.</li>
+</ol></div>
+<pre class="code">sigma = 3 * model.W_E.std()
+seed = torch.Generator().manual_seed(0)
+noise = sigma * torch.randn(len(pairs), model.cfg.d_model, generator=seed)
+SUBJECT = pairs[0].subject_pos
+
+<span class="k">def</span> add_noise(embed, hook):
+    embed[:, SUBJECT] += noise
+    <span class="k">return</span> embed
+
+noise_hook = (<span class="s">"hook_embed"</span>, add_noise)
+noised_logits = model.run_with_hooks(tokens[<span class="s">"clean"</span>], fwd_hooks=[noise_hook])
+noised_ld = mean_ld(noised_logits)
+print(<span class="s">f"logit difference: clean {clean_ld:.2f}, noised subject {noised_ld:.2f}, swapped nouns {corrupt_ld:.2f}"</span>)
+print(<span class="s">f"accuracy with noise: {(ag.logit_diff(noised_logits, good, bad) &gt; 0).float().mean():.2f}"</span>)
+
+noise_grid = torch.zeros(6, 6)
+<span class="k">for</span> layer <span class="k">in</span> range(6):
+    <span class="k">for</span> pos <span class="k">in</span> range(6):
+        hook = (<span class="s">f"blocks.{layer}.hook_resid_pre"</span>, partial(copy_pos, pos=pos, source=source))
+        ld = mean_ld(model.run_with_hooks(tokens[<span class="s">"clean"</span>], fwd_hooks=[noise_hook, hook]))
+        noise_grid[layer, pos] = (ld - noised_ld) / (clean_ld - noised_ld)</pre>
+<div class="out text">logit difference: clean 2.50, noised subject -0.28, swapped nouns -2.60
+accuracy with noise: 0.49</div>
+<p class="prose">Look at the baseline before the heatmap. The noise brings accuracy to 0.49 and the logit difference to −0.28: it destroys the number information. The token swap does something else: it replaces the information with the opposite number (−2.60). The two corruptions remove different things.</p>
+<figure class="figure"><img src="figures/lesson3_compare_figure.png" alt="Three heatmaps of recovery by layer and position. The subject column is dark in all three. The preposition cell at layer 3 is 0.28, 0.08 and 0.29. The attractor column at layer 0 is minus 0.21, minus 0.04 and 0.00, and at layer 5 it is 0.12, 0.02 and 0.32."><figcaption>The same 100 sentences in three settings.</figcaption></figure>
+<pre class="code"><span class="k">from</span> scipy.stats <span class="k">import</span> spearmanr
+
+reference = settings[<span class="s">"Token swap, logit difference"</span>]
+<span class="k">for</span> title, grid <span class="k">in</span> settings.items():
+    layer, pos = divmod(grid.argmax().item(), 6)
+    rho = spearmanr(reference[:, 2:].flatten(), grid[:, 2:].flatten()).statistic
+    print(<span class="s">f"{title:33} largest: layer {layer}, {labels[pos]:5} rank correlation with the first: {rho:.2f}"</span>)
+
+stack = torch.stack(list(settings.values()))  <span class="c"># [setting, layer, position]</span>
+survives = (stack &gt; 0.5).all(0)
+cells = <span class="k">lambda</span> mask: [<span class="s">f"{labels[p]}@{l}"</span> <span class="k">for</span> l, p <span class="k">in</span> mask.nonzero().tolist()]
+print(<span class="s">"recovery above 0.5 in all three settings:"</span>, *cells(survives))
+print(<span class="s">"above 0.5 in some settings, not all:     "</span>, *cells((stack &gt; 0.5).any(0) &amp; ~survives) <span class="k">or</span> [<span class="s">"none"</span>])
+print(<span class="s">"attractor at layer 0, in each setting:   "</span>, [round(v, 2) <span class="k">for</span> v <span class="k">in</span> stack[:, 0, 5].tolist()])</pre>
+<div class="out text">Token swap, logit difference      largest: layer 0, key   rank correlation with the first: 1.00
+Token swap, probability           largest: layer 0, key   rank correlation with the first: 1.00
+Gaussian noise, logit difference  largest: layer 0, key   rank correlation with the first: 0.79</div>
+<div class="out text">recovery above 0.5 in all three settings: key@0 key@1 key@2 key@3 key@4 key@5
+above 0.5 in some settings, not all:      none
+attractor at layer 0, in each setting:    [-0.21, -0.04, 0.0]</div>
+<p class="prose">What may you report?</p>
+<ul class="prose">
+<li><strong>Holds in all three settings:</strong> restoring the subject's vector recovers more than half of the behaviour at every layer from 0 to 5.</li>
+<li><strong>Depends on the metric:</strong> the detour through the preposition. At layer 3 it recovers 0.28 of the logit difference but only 0.08 of the probability. The correct verb has probability 0.10 in clean runs and 0.009 in corrupted ones, so small gains near the bottom of the scale almost disappear.</li>
+<li><strong>Depends on the corruption:</strong> the harmful effect of the attractor (−0.21) exists only when the corruption changes the attractor. The amount that has reached the last position by layer 5 also varies, from 0.02 to 0.32.</li>
+</ul>
+<p class="prose">The rank correlation is lowest for the noise setting (0.79), yet the largest cell never changes. In a six-layer model with one dominant head the main conclusion is robust. In larger models the same two changes can move the main conclusion as well.</p>
+</section>
+
+<section class="lsec" id="s37">
+<h2><span class="sn">3.7</span>Check your understanding</h2>
+<div class="quiz">
         <p><strong>1.</strong> In your denoising heatmap, restoring the clean residual stream at layer 1, at the position of <em>key</em>, brings back most of the clean logit difference. Which claim does that support?</p>
         <div class="opts">
           <button type="button" id="q1a" data-ok="0" data-fb="Not shown. Denoising tests whether one activation is enough; the information could also be elsewhere, through other paths.">The number information is stored only at that position.</button>
@@ -141,7 +282,7 @@ recovery = torch.zeros(model.cfg.n_layers, n_pos)
         </div>
         <p class="fb" aria-live="polite"></p>
       </div>
-      <div class="quiz">
+<div class="quiz">
         <p><strong>2.</strong> You switch the metric from logit difference to the probability of <em>is</em>, and the layer with the highest recovery changes. What should you report?</p>
         <div class="opts">
           <button type="button" id="q2a" data-ok="0" data-fb="Not quite. Picking one setting hides the fact that the result depends on it.">The logit-difference result, because it is the standard metric.</button>
@@ -150,19 +291,19 @@ recovery = torch.zeros(model.cfg.n_layers, n_pos)
         </div>
         <p class="fb" aria-live="polite"></p>
       </div>
-    </section>
+</section>
 
-    <section class="lsec" id="s38">
-      <h2><span class="sn">3.8</span>Summary and further reading</h2>
-      <div class="summary">
-        <div class="yes"><h4>What this lesson showed</h4><p>Which activations are enough to restore agreement, for these sentence pairs, and which of those conclusions survive a change of metric and corruption.</p></div>
-        <div class="no"><h4>What it did not show</h4><p>That the information is only there (lesson 4), which component computes it (lesson 4), or what the information is (lessons 2 and 5).</p></div>
-      </div>
-      <ul class="prose">
-        <li>Meng, Bau, Andonian and Belinkov (2022), <em>Locating and editing factual associations in GPT</em>, NeurIPS.</li>
-        <li>Zhang and Nanda (2024), <em>Towards best practices of activation patching in language models: metrics and methods</em>, ICLR.</li>
-        <li>Heimersheim and Nanda (2024), <em>How to use and interpret activation patching</em>, arXiv.</li>
-        <li>Finlayson et al. (2021), <em>Causal analysis of syntactic agreement mechanisms in neural language models</em>, ACL.</li>
-      </ul>
-      <p class="note">Going further: the activation-patching articles on <a href="https://learnmechinterp.com/topics/">Learn MI</a>, and the indirect object identification exercises in <a href="https://learn.arena.education">ARENA</a> section 1.4.1.</p>
-    </section>
+<section class="lsec" id="s38">
+<h2><span class="sn">3.8</span>Summary and further reading</h2>
+<div class="summary">
+<div class="yes"><h4>What this lesson showed</h4><p>For these sentence pairs, the subject token holds enough information to restore agreement at every layer, and head 5.5 carries most of it to the end of the sentence. The first conclusion survived a change of metric and corruption; the effects at the preposition and the attractor did not.</p></div>
+<div class="no"><h4>What it did not show</h4><p>That the information is only there, or that these components are the whole mechanism (lesson 4), how attention patterns and MLPs compute the answer, or what the information is (lessons 2 and 5).</p></div>
+</div>
+<ul class="prose">
+<li>Meng, Bau, Andonian and Belinkov (2022), <em>Locating and editing factual associations in GPT</em>, NeurIPS.</li>
+<li>Zhang and Nanda (2024), <em>Towards best practices of activation patching in language models: metrics and methods</em>, ICLR.</li>
+<li>Heimersheim and Nanda (2024), <em>How to use and interpret activation patching</em>, arXiv.</li>
+<li>Finlayson et al. (2021), <em>Causal analysis of syntactic agreement mechanisms in neural language models</em>, ACL.</li>
+</ul>
+<p class="note">Going further: the activation-patching articles on <a href="https://learnmechinterp.com/topics/">Learn MI</a>, and the indirect object identification exercises in <a href="https://learn.arena.education">ARENA</a> section 1.4.1.</p>
+</section>

@@ -201,10 +201,280 @@ table.compare .ours { background: var(--navy-tint); }
 table.wide-l { min-width: 980px; }
 .home { max-width: 1040px; }
 .home .prose, .home .lede { max-width: 68ch; }
+.out.text { white-space: pre; overflow-x: auto; }
+.figure img { display: block; width: 100%; height: auto; background: #FFFFFF; }
+figure.figure { margin: 0; }
+.figure figcaption { font-family: var(--sans); font-size: 0.84rem; color: var(--muted); padding-top: 8px; }
 .check { list-style: none; padding-left: 0; }
 .check li { padding-left: 1.6em; position: relative; }
 .check li::before { content: ""; position: absolute; left: 0; top: 0.45em; width: 0.8em; height: 0.8em; border: 1.5px solid var(--teal); }
-</style></head><body><div class="topbar"><div class="topbar-in"><a class="brand" href="../index.html">MI Crash Course</a><div class="toplinks"><a href="../index.html#lessons">Lessons</a><a href="../syllabus.html">Syllabus</a><a href="../lessons/lesson-0.html">Start</a></div></div></div><div class="shell"><aside class="side" aria-label="Lessons"><nav><a href="../index.html"><span class="n">&#183;</span><span>Course home</span></a><a href="../syllabus.html"><span class="n">&#183;</span><span>Syllabus</span></a><div class="grp">Before you start</div><a href="lesson-0.html"><span class="n">0</span><span>The transformer as interpretability sees it</span></a><div class="grp">Lessons</div><a href="lesson-1.html" aria-current="page"><span class="n">1</span><span>Reading a model&#x27;s prediction</span></a><a href="lesson-2.html"><span class="n">2</span><span>Probing</span></a><a href="lesson-3.html"><span class="n">3</span><span>Activation patching</span></a><a href="lesson-4.html"><span class="n">4</span><span>Circuits, and how to evaluate them</span></a><a href="lesson-5.html"><span class="n">5</span><span>Sparse autoencoders</span></a><a href="lesson-6.html"><span class="n">6</span><span>Feature circuits and attribution graphs</span></a><a href="lesson-7.html"><span class="n">7</span><span>Steering</span></a><a href="lesson-8.html"><span class="n">8</span><span>Mechanisms over training</span></a><div class="grp">After the lessons</div><a href="lesson-9.html"><span class="n">9</span><span>Tricks and tips</span></a></nav></aside><main><div class="view"><section class="lesson-top"><div class="eyebrow">Lesson 1 &#183; needs lesson 0</div><h1>Reading a model&#x27;s prediction</h1><p class="lede">Turn a behaviour into a measurable task, then see which layers and components push the prediction.</p><div class="facts"><span><strong>20 min reading &#183; 2 short videos &#183; 30 min code</strong></span><span>Text and code, with short videos</span><span class="chip status">Outline &#183; full lesson in production</span></div><div class="actions"><span class="btn off" aria-disabled="true">Open in Colab (at launch)</span></div></section><section><h2>In this lesson</h2><ol class="outline-list prose"><li>1.1 Minimal pairs and the logit difference <span class="min">&#183; 6 min</span></li><li>1.2 The logit lens, and why the tuned lens exists <span class="min">&#183; 6 min &#183; short video</span></li><li>1.3 Direct logit attribution <span class="min">&#183; 6 min &#183; short video</span></li><li>1.4 Direct effect is not total effect <span class="min">&#183; 5 min</span></li></ol></section><section><h2>What you will run</h2><div class="stack-sm prose"><p class="case anchor"><span class="chip anchor">Main example</span> Agreement across a prepositional phrase in Pythia-70M: where along the layers does the preference for is appear, and which heads push it?</p><p class="case contrast"><span class="chip contrast">Second case</span> Greater-than in GPT-2 small (from the year 1732 to the year 17__): designing a metric when the answer is a range of tokens.</p></div><div class="breakit"><h3>Break it</h3><p>Rank components by direct attribution and by the effect of removing them, and find one where the two rankings disagree.</p></div></section><section><h2>Further reading</h2><ul class="prose"><li>Linzen, Dupoux and Goldberg (2016), Assessing the ability of LSTMs to learn syntax-sensitive dependencies, TACL.</li><li>Belrose et al. (2023), Eliciting latent predictions from transformers with the tuned lens, arXiv.</li><li>Hanna, Liu and Variengien (2023), How does GPT-2 compute greater-than?, NeurIPS.</li></ul></section><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="lesson-0.html"><span>Previous</span>0 &#183; The transformer as interpretability sees it</a><a class="next" href="lesson-2.html"><span>Next</span>2 &#183; Probing</a></nav></div></main></div><script>(function () {
+</style></head><body><div class="topbar"><div class="topbar-in"><a class="brand" href="../index.html">MI Crash Course</a><div class="toplinks"><a href="../index.html#lessons">Lessons</a><a href="../syllabus.html">Syllabus</a><a href="../lessons/lesson-0.html">Start</a></div></div></div><div class="shell"><aside class="side" aria-label="Lessons"><nav><a href="../index.html"><span class="n">&#183;</span><span>Course home</span></a><a href="../syllabus.html"><span class="n">&#183;</span><span>Syllabus</span></a><div class="grp">Before you start</div><a href="lesson-0.html"><span class="n">0</span><span>The transformer as interpretability sees it</span></a><div class="grp">Lessons</div><a href="lesson-1.html" aria-current="page"><span class="n">1</span><span>Reading a model&#x27;s prediction</span></a><a href="lesson-2.html"><span class="n">2</span><span>Probing</span></a><a href="lesson-3.html"><span class="n">3</span><span>Activation patching</span></a><a href="lesson-4.html"><span class="n">4</span><span>Circuits, and how to evaluate them</span></a><a href="lesson-5.html"><span class="n">5</span><span>Sparse autoencoders</span></a><a href="lesson-6.html"><span class="n">6</span><span>Feature circuits and attribution graphs</span></a><a href="lesson-7.html"><span class="n">7</span><span>Steering</span></a><a href="lesson-8.html"><span class="n">8</span><span>Mechanisms over training</span></a><div class="grp">After the lessons</div><a href="lesson-9.html"><span class="n">9</span><span>Tricks and tips</span></a></nav></aside><main><div class="view"><section class="lesson-top">
+<div class="eyebrow">Lesson 1 &#183; needs lesson 0</div>
+<h1>Reading a model's prediction</h1>
+<p class="lede">Before you can explain a behaviour you have to measure it. In this lesson you turn <em>The key to the cabinets is</em> into a task with a number attached, then read the model layer by layer and component by component to see what pushes that number up. At the end you check those readings against an intervention, and find that they answer a different question.</p>
+<div class="facts"><span><strong>20 min</strong> reading</span><span><strong>2</strong> short videos, 8 min</span><span><strong>30 min</strong> notebook</span><span>Laptop CPU</span></div>
+<div class="actions"><a class="btn primary" href="https://colab.research.google.com/github/nura-j/mi-crash-course/blob/main/notebooks/01_reading.ipynb">Open in Colab</a><a class="btn secondary" href="../notebooks/01_reading.ipynb" download>Download notebook</a></div>
+<div class="otp" aria-label="On this page">
+<button type="button" data-jump="s11">1.1 Minimal pairs and the logit difference</button>
+<button type="button" data-jump="s12">1.2 The logit lens</button>
+<button type="button" data-jump="s13">1.3 Direct logit attribution</button>
+<button type="button" data-jump="s14">1.4 Direct effect is not total effect</button>
+<button type="button" data-jump="s15">1.5 Break it</button>
+<button type="button" data-jump="s16">1.6 Check your understanding</button>
+<button type="button" data-jump="s17">1.7 Summary and further reading</button>
+</div>
+</section>
+
+<section class="lsec" id="s11">
+<h2><span class="sn">1.1</span>Minimal pairs and the logit difference</h2>
+<p class="prose">Pythia-70M gives a probability to every word in its vocabulary. To study agreement we need one number that says how strongly it prefers the right verb. The usual choice has two parts.</p>
+<p class="prose">A <strong>minimal pair</strong> is two inputs, or two answers, that differ only in the thing you study. Here the two answers are <em>is</em> and <em>are</em>. Everything else that makes a verb likely after <em>The key to the cabinets</em> is shared by both, so it cancels when you compare them.</p>
+<p class="prose">The <strong>logit difference</strong> is the logit of the correct verb minus the logit of the wrong one. Positive means the model prefers the correct verb. The size says by how much: a difference of 1 multiplies the odds by <em>e</em>, about 2.7.</p>
+<p class="prose">Why not the probability of <em>is</em>? Look at three sentences.</p>
+<pre class="code">is_id, are_id = model.to_single_token(<span class="s">" is"</span>), model.to_single_token(<span class="s">" are"</span>)
+<span class="k">for</span> text <span class="k">in</span> [<span class="s">"The key to the cabinets"</span>, <span class="s">"The poem"</span>, <span class="s">"The writer that the kings love"</span>]:
+    last = model(model.to_tokens(text))[0, -1]
+    p = last.softmax(-1)
+    print(<span class="s">f"{text:32} P(is) {p[is_id]:.3f}  P(are) {p[are_id]:.3f}  logit difference {last[is_id] - last[are_id]:+.2f}"</span>)</pre>
+<div class="out text">The key to the cabinets          P(is) 0.534  P(are) 0.043  logit difference +2.52
+The poem                         P(is) 0.154  P(are) 0.000  logit difference +6.88
+The writer that the kings love   P(is) 0.131  P(are) 0.010  logit difference +2.55</div>
+<p class="prose"><em>The key to the cabinets</em> has the highest P(is), yet <em>The poem</em> has by far the strongest preference for <em>is</em> over <em>are</em>. The probability of <em>is</em> also depends on how likely the model finds any verb at this point, compared with a comma, <em>and</em>, or <em>of</em>. The logit difference leaves that out.</p>
+<p class="prose">Why not accuracy, the share of sentences where the correct verb is ahead? Accuracy throws away the size. Two sentences at +0.1 and +5 both count as correct, and an intervention that takes a sentence from +5 to +0.2 changes nothing. Report both: accuracy tells you whether the behaviour exists, the logit difference tells you when it moves.</p>
+<p class="prose">The course's dataset has four templates in the style of Marvin and Linzen (2018). In three of them a second noun, the <strong>attractor</strong>, has the other number and stands closer to the verb than the subject, or in front of it.</p>
+<div class="scroll"><table class="pair">
+<thead><tr><th>Template</th><th>Example</th><th>Subject</th></tr></thead>
+<tbody>
+<tr><td><code>simple</code></td><td><em>The key</em></td><td><em>key</em></td></tr>
+<tr><td><code>pp</code></td><td><em>The key to the cabinets</em></td><td><em>key</em></td></tr>
+<tr><td><code>across_rc</code></td><td><em>The author that the guards like</em></td><td><em>author</em></td></tr>
+<tr><td><code>within_rc</code></td><td><em>The authors that the guard</em></td><td><em>guard</em></td></tr>
+</tbody></table></div>
+<pre class="code">print(<span class="s">"template    accuracy   mean logit difference   weakest sentence"</span>)
+<span class="k">for</span> template <span class="k">in</span> ag.TEMPLATES:
+    pairs = ag.make_pairs(template, n=200)
+    r = ag.evaluate(model, pairs)
+    worst = r[<span class="s">"per_item"</span>].argmin().item()
+    print(<span class="s">f"{template:10}  {r['accuracy']:.3f}      {r['logit_diff']:.2f}                   {pairs[worst].clean} ({r['per_item'][worst]:+.2f})"</span>)</pre>
+<div class="out text">template    accuracy   mean logit difference   weakest sentence
+simple      1.000      5.12                   The photos (+2.10)
+pp          0.980      2.54                   The authors to the toy (-2.19)
+across_rc   0.950      2.22                   The authors that the consultant knows (-2.31)
+within_rc   0.995      2.58                   The kings that the guard (-0.13)</div>
+<p class="prose">The model can do the task on every template, so there is a behaviour to explain. The hardest template is <code>across_rc</code>, where a relative clause separates subject and verb. Keep the weakest sentences in mind. <em>The authors to the toy</em> is an odd sentence, and the model gets it wrong by a wide margin (&#8722;2.19).</p>
+</section>
+
+<section class="lsec" id="s12">
+<h2><span class="sn">1.2</span>The logit lens</h2>
+<div class="video"><div class="thumb"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8,5 19,12 8,19" fill="#FFFFFF"/></svg></div><div class="vt"><strong>Short video &#183; 4 min</strong><span>Reading the residual stream through the unembedding, layer by layer. Not recorded yet; the text below covers the same ground.</span></div></div>
+<p class="prose">In lesson 0 you saw that every layer adds its output to the residual stream, and that the unembedding turns the final residual stream into logits. The <strong>logit lens</strong> applies that last step early. Take the residual stream after layer 2, say, send it through the final layer norm and the unembedding, and read the result as if the model had stopped there.</p>
+<pre class="code">pairs = ag.make_pairs(<span class="s">"pp"</span>, 200)
+tokens = ag.to_tokens(model, pairs)
+good, bad = ag.answer_ids(model, pairs)
+logits, cache = model.run_with_cache(tokens)
+
+<span class="k">def</span> lens(cache, good, bad):
+    stages = [cache[<span class="s">"resid_pre"</span>, 0]] + [cache[<span class="s">"resid_post"</span>, layer] <span class="k">for</span> layer <span class="k">in</span> range(6)]
+    lds = []
+    <span class="k">for</span> resid <span class="k">in</span> stages:  <span class="c"># [batch, position, d_model]</span>
+        lens_logits = model.unembed(model.ln_final(resid[:, -1:]))  <span class="c"># read out the last position only</span>
+        lds.append(ag.logit_diff(lens_logits, good, bad))
+    <span class="k">return</span> torch.stack(lds)  <span class="c"># [stage, sentence]</span>
+
+mismatch = lens(cache, good, bad)
+same = ag.make_pairs(<span class="s">"pp"</span>, 200, attractor=<span class="s">"match"</span>)  <span class="c"># "The key to the cabinet"</span>
+_, same_cache = model.run_with_cache(ag.to_tokens(model, same))
+match = lens(same_cache, *ag.answer_ids(model, same))
+
+show = <span class="k">lambda</span> x: [<span class="s">f"{v:.2f}"</span> <span class="k">for</span> v <span class="k">in</span> x.tolist()]
+print(<span class="s">"logit difference, attractor differs: "</span>, show(mismatch.mean(1)))
+print(<span class="s">"logit difference, attractor matches: "</span>, show(match.mean(1)))
+print(<span class="s">"accuracy, attractor differs:         "</span>, show((mismatch &gt; 0).float().mean(1)))</pre>
+<p class="prose">We run it on two sets of <code>pp</code> sentences: attractor and subject differ in number (<em>The key to the cabinets</em>), or match (<em>The key to the cabinet</em>).</p>
+<div class="out text">logit difference, attractor differs:  ['-2.40', '-8.12', '-8.33', '-6.72', '-6.09', '0.86', '2.54']
+logit difference, attractor matches:  ['2.61', '7.02', '8.25', '8.46', '7.87', '9.94', '3.72']
+accuracy, attractor differs:          ['0.41', '0.08', '0.03', '0.05', '0.05', '0.61', '0.98']</div>
+<figure class="figure"><img src="figures/lesson1_lens_figure.png" alt="Line chart of the logit-lens logit difference after each layer. With a matching attractor the line is between 7 and 10 from layer 0 to layer 4 and ends at 3.7. With a differing attractor it is about minus 8 at layers 0 and 1, rises to 0.9 after layer 4 and 2.5 after layer 5."><figcaption>The logit lens at the last position, mean over 200 sentences per line.</figcaption></figure>
+<p class="prose">For most of the network the two lines are mirror images. When the attractor has the wrong number, the lens strongly prefers the <em>wrong</em> verb from layer 0 to layer 3 (accuracy 0.03 to 0.08, far below chance). When the attractor matches, it strongly prefers the right one. So in the early layers the lens is not reading the subject at all. It is reading the noun at the position where we look, which is the attractor. The correct preference appears only after layer 4 (0.86), and it reaches its final value after layer 5 (2.54).</p>
+<p class="prose">Now look at what the lens says the model is about to write:</p>
+<pre class="code">_, anchor_cache = model.run_with_cache(ag.ANCHOR.clean)
+<span class="k">for</span> name, resid <span class="k">in</span> zip(stage_names, [anchor_cache[<span class="s">"resid_pre"</span>, 0]] + [anchor_cache[<span class="s">"resid_post"</span>, l] <span class="k">for</span> l <span class="k">in</span> range(6)]):
+    top = model.unembed(model.ln_final(resid[:, -1:]))[0, -1].topk(4).indices
+    print(<span class="s">f"{name:8}"</span>, [model.to_string(t) <span class="k">for</span> t <span class="k">in</span> top])</pre>
+<div class="out text">embed    ['rington', 'creen', 'minster', 'FIG']
+layer 0  [' obey', ' chair', 'imple', ' housed']
+layer 1  [' chair', ' display', 'table', ' press']
+layer 2  [' arrangement', ' industry', ' called', ' contain']
+layer 3  [' arrangement', ' may', ' industry', ' are']
+layer 4  [' also', ' itself', 'hell', ' actually']
+layer 5  [' is', ' was', ' are', ',']</div>
+<p class="prose">Until the last layer, neither <em>is</em> nor <em>was</em> is among the top guesses. The early readouts are mostly unrelated words, and the logit difference of &#8722;8 is a comparison between two words the lens does not consider likely.</p>
+<div class="tip"><h4>Why the tuned lens exists</h4><p>The unembedding was trained to read the <em>final</em> residual stream. Earlier layers may store the same information in another form, and then the logit lens misreads them. The tuned lens (Belrose et al. 2023) trains a small affine map per layer that translates the residual stream before unembedding it, and gives more reliable early readouts. The price is that a trained translator can also find information that the model has not yet put into a usable form, a problem you will meet again with probes in lesson 2.</p></div>
+<p class="prose">What may you conclude? That a preference for the correct verb is readable, in the model's own output format, only from layer 4 onwards. You may not conclude that the subject's number is absent earlier. It might be at another position, or in a format this lens cannot read.</p>
+</section>
+
+<section class="lsec" id="s13">
+<h2><span class="sn">1.3</span>Direct logit attribution</h2>
+<div class="video"><div class="thumb"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8,5 19,12 8,19" fill="#FFFFFF"/></svg></div><div class="vt"><strong>Short video &#183; 4 min</strong><span>Splitting one logit difference into a sum over heads and MLPs. Not recorded yet; the text below covers the same ground.</span></div></div>
+<p class="prose">The lens tells you <em>when</em> the preference appears. <strong>Direct logit attribution</strong> tells you <em>which component</em> writes it.</p>
+<p class="prose">The final residual stream is a sum: the embedding plus the output of every attention head and every MLP. The logit difference is, up to the final layer norm, a dot product between that sum and one direction, the unembedding of the correct verb minus the unembedding of the wrong verb. A dot product with a sum is a sum of dot products, so every component gets its own share.</p>
+<p class="prose">The layer norm is the only complication. It divides by a number that depends on the whole residual stream. We keep that number fixed at the value it had in the normal run.</p>
+<pre class="code">direction = (model.W_U[:, good] - model.W_U[:, bad]).T  <span class="c"># [batch, d_model]: towards the correct verb</span>
+scale = cache[<span class="s">"ln_final.hook_scale"</span>][:, -1]  <span class="c"># the final layer norm's divisor, held fixed</span>
+
+<span class="k">def</span> direct(component_output):  <span class="c"># [batch, d_model] at the last position</span>
+    <span class="k">return</span> ((component_output / scale) * direction).sum(-1).mean().item()
+
+head_out = torch.stack([torch.einsum(<span class="s">"bhz,hzd-&gt;bhd"</span>, cache[<span class="s">"z"</span>, l][:, -1], model.W_O[l]) <span class="k">for</span> l <span class="k">in</span> range(6)])
+heads = torch.tensor([[direct(head_out[l][:, h]) <span class="k">for</span> h <span class="k">in</span> range(8)] <span class="k">for</span> l <span class="k">in</span> range(6)])
+mlps = torch.tensor([direct(cache[<span class="s">"mlp_out"</span>, l][:, -1]) <span class="k">for</span> l <span class="k">in</span> range(6)])
+
+biases = sum(direct(model.b_O[l]) <span class="k">for</span> l <span class="k">in</span> range(6)) + (model.b_U[good] - model.b_U[bad]).mean().item()
+rest = direct(cache[<span class="s">"hook_embed"</span>][:, -1]) + biases
+print(<span class="s">f"heads {heads.sum():.2f} + MLPs {mlps.sum():.2f} + embedding and biases {rest:.2f} = {heads.sum() + mlps.sum() + rest:.2f}"</span>)
+print(<span class="s">f"mean logit difference of the model: {ag.logit_diff(logits, good, bad).mean():.2f}"</span>)</pre>
+<div class="out text">heads 2.97 + MLPs -0.38 + embedding and biases -0.05 = 2.54
+mean logit difference of the model: 2.54</div>
+<p class="prose">The parts add up to the model's own logit difference, which is the check to run whenever you use this method.</p>
+<figure class="figure"><img src="figures/lesson1_dla_figure.png" alt="Heatmap of direct contributions for 48 heads and 6 MLPs. Head 5.5 is 2.07, head 4.0 is 0.70, MLP 4 is 0.47, MLP 0 is minus 0.72; nearly all other cells are within 0.2 of zero."><figcaption>Direct contribution of each component to the logit difference, mean over 200 <code>pp</code> sentences. Head 5.5 is head 5 in layer 5.</figcaption></figure>
+<p class="prose">The picture is sparse. Head 5.5 contributes 2.07 out of 2.54. Head 4.0 adds 0.70 and MLP 4 adds 0.47. MLP 0 pushes the other way (&#8722;0.72), which fits the lens: right after layer 0 the last position says "plural noun here", and that part of the residual stream is still there at the end.</p>
+</section>
+
+<section class="lsec" id="s14">
+<h2><span class="sn">1.4</span>Direct effect is not total effect</h2>
+<p class="prose">Direct logit attribution follows one path only: from a component straight to the logits. A component can also matter by changing what <em>later</em> components do. Head 5.5 has to find the subject and read its number, and something must have written that number in a form the head can read. Whatever did that work gets no credit here.</p>
+<ul class="prose">
+<li><strong>Direct effect:</strong> what a component writes towards the answer itself. Measured without changing anything in the model.</li>
+<li><strong>Total effect:</strong> how much the answer changes when the component is changed and everything after it reacts. Measured by an intervention.</li>
+</ul>
+<p class="prose">The second is a causal question, and the only way to answer it is to intervene. The bluntest intervention is <strong>zero ablation</strong>: replace the component's output with zeros and rerun the rest of the model.</p>
+<pre class="code"><span class="k">def</span> zero_head(z, hook, head):
+    z[:, :, head] = 0
+    <span class="k">return</span> z
+
+<span class="k">def</span> zero_all(act, hook):
+    <span class="k">return</span> torch.zeros_like(act)
+
+clean_ld = ag.logit_diff(logits, good, bad).mean()
+
+<span class="k">def</span> drop(hook):  <span class="c"># how much the metric falls without the component</span>
+    <span class="k">return</span> (clean_ld - ag.logit_diff(model.run_with_hooks(tokens, fwd_hooks=[hook]), good, bad).mean()).item()
+
+drop_heads = torch.tensor([[drop((<span class="s">f"blocks.{l}.attn.hook_z"</span>, partial(zero_head, head=h)))
+                            <span class="k">for</span> h <span class="k">in</span> range(8)] <span class="k">for</span> l <span class="k">in</span> range(6)])
+drop_mlps = torch.tensor([drop((<span class="s">f"blocks.{l}.hook_mlp_out"</span>, zero_all)) <span class="k">for</span> l <span class="k">in</span> range(6)])</pre>
+</section>
+
+<section class="lsec" id="s15">
+<h2><span class="sn">1.5</span>Break it</h2>
+<div class="breakit"><h3>Do the two rankings agree?</h3><ol>
+<li>Rank all 54 components by direct attribution, and again by how much the logit difference drops when you remove them.</li>
+<li>Compute the rank correlation. Before you run it, write down what you expect.</li>
+<li>Find one component where the two disagree, and explain how both numbers can be right.</li>
+</ol></div>
+<pre class="code">names = [<span class="s">f"head {l}.{h}"</span> <span class="k">for</span> l <span class="k">in</span> range(6) <span class="k">for</span> h <span class="k">in</span> range(8)] + [<span class="s">f"MLP {l}"</span> <span class="k">for</span> l <span class="k">in</span> range(6)]
+dla = torch.cat([heads.flatten(), mlps])
+total = torch.cat([drop_heads.flatten(), drop_mlps])
+
+print(<span class="s">f"rank correlation: {spearmanr(dla, total).statistic:.2f}"</span>)
+print(<span class="s">"top five by direct attribution:"</span>, [names[i] <span class="k">for</span> i <span class="k">in</span> dla.topk(5).indices])
+print(<span class="s">"top five by removal effect:    "</span>, [names[i] <span class="k">for</span> i <span class="k">in</span> total.topk(5).indices])
+gap = (total - dla).abs().topk(4).indices
+<span class="k">for</span> i <span class="k">in</span> gap:
+    print(<span class="s">f"{names[i]:9} direct {dla[i]:+.2f}   drop when removed {total[i]:+.2f}"</span>)</pre>
+<div class="out text">rank correlation: -0.08
+top five by direct attribution: ['head 5.5', 'head 4.0', 'MLP 4', 'MLP 2', 'MLP 5']
+top five by removal effect:     ['MLP 0', 'head 5.5', 'MLP 4', 'MLP 1', 'MLP 2']
+MLP 0     direct -0.72   drop when removed +2.55
+MLP 5     direct +0.13   drop when removed -2.40
+MLP 1     direct -0.27   drop when removed +1.95
+MLP 4     direct +0.47   drop when removed +2.02</div>
+<figure class="figure"><img src="figures/lesson1_compare_figure.png" alt="Scatter plot of direct contribution against the drop when a component is removed. Head 5.5 is high on both. MLP 0 and MLP 1 have negative direct contributions but large drops. MLP 5 has a direct contribution near zero and a drop of minus 2.4."><figcaption>Each point is one component. If the two methods agreed, the points would lie along a rising line.</figcaption></figure>
+<p class="prose">The rank correlation is &#8722;0.08: across all components, knowing one ranking tells you nothing about the other. Three components explain why.</p>
+<ul class="prose">
+<li><strong>Head 5.5</strong> is large on both. It writes the answer, and without it the answer weakens by about as much as it wrote.</li>
+<li><strong>MLP 0</strong> pushes directly <em>against</em> the correct verb (&#8722;0.72), yet removing it costs the most of all (2.55). Its direct output at the last position is about the attractor. Its real job is at the subject, where it prepares what later heads read.</li>
+<li><strong>MLP 5</strong> has almost no direct contribution (+0.13), and removing it <em>raises</em> the logit difference by 2.40. It sits in the last layer, so no later component reads its output. What its removal changes is the size of the final residual stream, and with it the layer norm's divisor, which direct attribution holds fixed.</li>
+</ul>
+<p class="prose">You can check the last explanation:</p>
+<pre class="code"><span class="k">with</span> model.hooks(fwd_hooks=[(<span class="s">"blocks.5.hook_mlp_out"</span>, zero_all)]):
+    _, no_mlp5 = model.run_with_cache(tokens, names_filter=<span class="s">"ln_final.hook_scale"</span>)
+new_scale = no_mlp5[<span class="s">"ln_final.hook_scale"</span>][:, -1]
+print(<span class="s">f"layer-norm divisor: {scale.mean():.1f} normally, {new_scale.mean():.1f} without MLP 5"</span>)
+
+everything_else = clean_ld - dla[names.index(<span class="s">"MLP 5"</span>)]
+print(<span class="s">f"other components' push, old divisor: {everything_else:.2f}, new divisor: {everything_else * (scale / new_scale).mean():.2f}"</span>)
+print(<span class="s">f"measured without MLP 5: {clean_ld - drop_mlps[5]:.2f}"</span>)</pre>
+<div class="out text">layer-norm divisor: 3.7 normally, 1.8 without MLP 5
+other components' push, old divisor: 2.41, new divisor: 4.95
+measured without MLP 5: 4.94</div>
+<p class="prose">Without MLP 5 the divisor falls from 3.7 to 1.8, so everything the other components wrote counts for about twice as much. Scaling their direct contributions by the new divisor predicts 4.95, and the measured value is 4.94. MLP 5 does not work against agreement in particular. It makes the final vector longer, which shrinks <em>all</em> logit differences.</p>
+<p class="prose">This is also a warning about zero ablation. Zero is not a neutral value for an MLP output, so removing it can push the model into a state it never visits. Lesson 3 replaces zeros with activations from a real sentence, and lesson 4 compares several kinds of ablation.</p>
+<div class="tip contrast"><h4><span class="chip contrast">Second case</span> When the answer is not one pair of tokens</h4><p><em>The war lasted from the year 1732 to the year 17__</em>. Any year above 32 is a right answer (Hanna, Liu and Variengien 2023), so no single pair of tokens captures the task. What should the metric be?</p></div>
+<p class="prose">The metric follows from the definition of a correct answer. Sum the probability on every two-digit year above the start year, and subtract the sum on every year at or below it. The result runs from &#8722;1 to 1.</p>
+<pre class="code">year_tokens = gpt2.to_tokens([text <span class="k">for</span> text, _ <span class="k">in</span> examples])
+starts = torch.tensor([year <span class="k">for</span> _, year <span class="k">in</span> examples])
+probs = gpt2(year_tokens)[:, -1].softmax(-1)[:, digits]  <span class="c"># [batch, 100]</span>
+above = torch.arange(100)[None] &gt; starts[:, None]
+
+mass_above, mass_not = (probs * above).sum(-1), (probs * ~above).sum(-1)
+metric = mass_above - mass_not
+print(<span class="s">f"probability on years above the start {mass_above.mean():.3f}, at or below it {mass_not.mean():.3f}"</span>)
+print(<span class="s">f"mean metric {metric.mean():.2f}, positive for {(metric &gt; 0).float().mean():.0%} of sentences"</span>)</pre>
+<div class="out text">probability on years above the start 0.963, at or below it 0.037
+mean metric 0.93, positive for 100% of sentences</div>
+<figure class="figure"><img src="figures/lesson1_greater_figure.png" alt="Bar chart of the probability of each two-digit year after 1729. Years up to 29 have almost no probability. Years from 30 upwards share the mass, with peaks at 30, 40, 50 and 60."><figcaption>GPT-2 small on one sentence. Orange bars are wrong answers, blue bars are right ones.</figcaption></figure>
+<p class="prose">GPT-2 small puts 0.963 of the probability on correct years. Could you have used one pair instead, such as the year after the start against the year before it?</p>
+<pre class="code">rows = torch.arange(len(starts))
+one_pair = probs[rows, starts + 1].log() - probs[rows, starts - 1].log()  <span class="c"># the year after against the year before</span>
+covered = (probs[rows, starts + 1] + probs[rows, starts - 1]).mean()
+print(<span class="s">f"a single pair (start + 1 against start - 1): right for {(one_pair &gt; 0).float().mean():.0%} of sentences"</span>)
+print(<span class="s">f"but those two years hold only {covered:.0%} of the probability"</span>)
+print(<span class="s">"most likely end year minus start year, first ten:"</span>, (probs.argmax(-1) - starts)[:10].tolist())</pre>
+<div class="out text">a single pair (start + 1 against start - 1): right for 100% of sentences
+but those two years hold only 10% of the probability
+most likely end year minus start year, first ten: [5, 4, 1, 2, 21, 5, 4, 3, 7, 1]</div>
+<p class="prose">The single pair also gets every sentence right, so for a yes-or-no question it would do. But it sees only 10% of the probability, and only at the boundary. An intervention could move most of the mass from 1760 to 1710 without changing it much. A metric should cover the whole answer set, because later you will judge interventions by it. Notice also that the model favours round years: it is not treating all correct answers alike, and the metric hides that. Every metric hides something; know what yours does.</p>
+</section>
+
+<section class="lsec" id="s16">
+<h2><span class="sn">1.6</span>Check your understanding</h2>
+<div class="quiz">
+<p><strong>1.</strong> Head 5.5 has a direct contribution of 2.07. Which claim does that support?</p>
+<div class="opts">
+<button type="button" id="q1a" data-ok="0" data-fb="Not shown. The head may simply copy information that other components computed. Attribution shows what it writes, not where that came from.">Head 5.5 computes the number of the subject.</button>
+<button type="button" id="q1b" data-ok="1" data-fb="Correct. Direct attribution measures exactly this: the head&#x27;s own output along the direction from the wrong verb to the correct one.">Head 5.5 writes to the last position a vector that favours the correct verb.</button>
+<button type="button" id="q1c" data-ok="0" data-fb="Not shown. That is a claim about an intervention, and later components could react. You have to run the ablation to find out.">Without head 5.5 the logit difference would be 0.47.</button>
+<button type="button" id="q1d" data-ok="0" data-fb="Not shown. Heads can matter through what they pass on to later components, which direct attribution does not see.">The other heads play no role in agreement.</button>
+</div>
+<p class="fb" aria-live="polite"></p>
+</div>
+<div class="quiz">
+<p><strong>2.</strong> The logit lens at layer 2 strongly prefers the wrong verb for <em>The key to the cabinets</em>. What is the best conclusion?</p>
+<div class="opts">
+<button type="button" id="q2a" data-ok="0" data-fb="Not supported. The same layer prefers the right verb when the attractor is singular, so the lens is following the attractor.">The model believes at layer 2 that the subject is plural.</button>
+<button type="button" id="q2b" data-ok="1" data-fb="Correct. The comparison between matching and differing attractors shows this. The subject&#x27;s number may exist elsewhere or in another form.">At the last position, the part of the residual stream this lens can read reflects the attractor, not the subject.</button>
+<button type="button" id="q2c" data-ok="0" data-fb="Not supported. The lens looks at one position and reads one format. Lesson 2 finds the subject&#x27;s number at the subject position from the start.">The subject's number has not been computed by layer 2.</button>
+</div>
+<p class="fb" aria-live="polite"></p>
+</div>
+</section>
+
+<section class="lsec" id="s17">
+<h2><span class="sn">1.7</span>Summary and further reading</h2>
+<div class="summary">
+<div class="yes"><h4>What this lesson showed</h4><p>Pythia-70M prefers the correct verb on all four templates. At the last position this preference becomes readable only after layer 4, and head 5.5 writes most of it directly.</p></div>
+<div class="no"><h4>What it did not show</h4><p>Which components the behaviour depends on. The ranking by direct attribution and the ranking by removal effect were uncorrelated. Finding what causes the prediction needs controlled interventions (lesson 3).</p></div>
+</div>
+<ul class="prose">
+<li>Linzen, Dupoux and Goldberg (2016), <em>Assessing the ability of LSTMs to learn syntax-sensitive dependencies</em>, TACL.</li>
+<li>Belrose et al. (2023), <em>Eliciting latent predictions from transformers with the tuned lens</em>, arXiv.</li>
+<li>Hanna, Liu and Variengien (2023), <em>How does GPT-2 compute greater-than?</em>, NeurIPS.</li>
+<li>Marvin and Linzen (2018), <em>Targeted syntactic evaluation of language models</em>, EMNLP. The source of the template style.</li>
+</ul>
+<p class="note">Going further: the articles on the logit lens and direct logit attribution on <a href="https://learnmechinterp.com/topics/">Learn MI</a>, and the TransformerLens exercises in <a href="https://learn.arena.education">ARENA</a> chapter 1.</p>
+</section>
+<nav class="pager" aria-label="Lesson navigation"><a class="prev" href="lesson-0.html"><span>Previous</span>0 &#183; The transformer as interpretability sees it</a><a class="next" href="lesson-2.html"><span>Next</span>2 &#183; Probing</a></nav></div></main></div><script>(function () {
   document.addEventListener('click', function (e) {
     var j = e.target.closest('[data-jump]');
     if (j) { var t = document.getElementById(j.dataset.jump); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }

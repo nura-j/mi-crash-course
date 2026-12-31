@@ -201,99 +201,243 @@ table.compare .ours { background: var(--navy-tint); }
 table.wide-l { min-width: 980px; }
 .home { max-width: 1040px; }
 .home .prose, .home .lede { max-width: 68ch; }
+.out.text { white-space: pre; overflow-x: auto; }
+.figure img { display: block; width: 100%; height: auto; background: #FFFFFF; }
+figure.figure { margin: 0; }
+.figure figcaption { font-family: var(--sans); font-size: 0.84rem; color: var(--muted); padding-top: 8px; }
 .check { list-style: none; padding-left: 0; }
 .check li { padding-left: 1.6em; position: relative; }
 .check li::before { content: ""; position: absolute; left: 0; top: 0.45em; width: 0.8em; height: 0.8em; border: 1.5px solid var(--teal); }
-</style></head><body><div class="topbar"><div class="topbar-in"><a class="brand" href="../index.html">MI Crash Course</a><div class="toplinks"><a href="../index.html#lessons">Lessons</a><a href="../syllabus.html">Syllabus</a><a href="../lessons/lesson-0.html">Start</a></div></div></div><div class="shell"><aside class="side" aria-label="Lessons"><nav><a href="../index.html"><span class="n">&#183;</span><span>Course home</span></a><a href="../syllabus.html"><span class="n">&#183;</span><span>Syllabus</span></a><div class="grp">Before you start</div><a href="lesson-0.html"><span class="n">0</span><span>The transformer as interpretability sees it</span></a><div class="grp">Lessons</div><a href="lesson-1.html"><span class="n">1</span><span>Reading a model&#x27;s prediction</span></a><a href="lesson-2.html"><span class="n">2</span><span>Probing</span></a><a href="lesson-3.html"><span class="n">3</span><span>Activation patching</span></a><a href="lesson-4.html"><span class="n">4</span><span>Circuits, and how to evaluate them</span></a><a href="lesson-5.html"><span class="n">5</span><span>Sparse autoencoders</span></a><a href="lesson-6.html"><span class="n">6</span><span>Feature circuits and attribution graphs</span></a><a href="lesson-7.html"><span class="n">7</span><span>Steering</span></a><a href="lesson-8.html"><span class="n">8</span><span>Mechanisms over training</span></a><div class="grp">After the lessons</div><a href="lesson-9.html" aria-current="page"><span class="n">9</span><span>Tricks and tips</span></a></nav></aside><main><div class="view">
-    <section class="lesson-top">
-      <div class="eyebrow">Lesson 9 &#183; needs lessons 1 to 3</div>
-      <h1>Tricks and tips</h1>
-      <p class="lede">The earlier lessons each taught one method. This one collects the habits that make any of them work on your own question: checks that take one line, traps that cost a day, and a checklist to run before you report a result.</p>
-      <div class="facts"><span><strong>20 min</strong> reading</span><span><strong>15 min</strong> notebook</span><span>No video</span></div>
-      <div class="actions"><span class="btn off" aria-disabled="true">Open in Colab (at launch)</span></div>
-      <div class="otp" aria-label="On this page">
-        <button type="button" data-jump="t1">9.1 Check the model can do the task first</button>
-        <button type="button" data-jump="t2">9.2 Tokenisation traps</button>
-        <button type="button" data-jump="t3">9.3 Sanity checks that take one line</button>
-        <button type="button" data-jump="t4">9.4 Memory and speed</button>
-        <button type="button" data-jump="t5">9.5 Finding models, dictionaries and checkpoints</button>
-        <button type="button" data-jump="t6">9.6 Before you report: a checklist</button>
-      </div>
-    </section>
+</style></head><body><div class="topbar"><div class="topbar-in"><a class="brand" href="../index.html">MI Crash Course</a><div class="toplinks"><a href="../index.html#lessons">Lessons</a><a href="../syllabus.html">Syllabus</a><a href="../lessons/lesson-0.html">Start</a></div></div></div><div class="shell"><aside class="side" aria-label="Lessons"><nav><a href="../index.html"><span class="n">&#183;</span><span>Course home</span></a><a href="../syllabus.html"><span class="n">&#183;</span><span>Syllabus</span></a><div class="grp">Before you start</div><a href="lesson-0.html"><span class="n">0</span><span>The transformer as interpretability sees it</span></a><div class="grp">Lessons</div><a href="lesson-1.html"><span class="n">1</span><span>Reading a model&#x27;s prediction</span></a><a href="lesson-2.html"><span class="n">2</span><span>Probing</span></a><a href="lesson-3.html"><span class="n">3</span><span>Activation patching</span></a><a href="lesson-4.html"><span class="n">4</span><span>Circuits, and how to evaluate them</span></a><a href="lesson-5.html"><span class="n">5</span><span>Sparse autoencoders</span></a><a href="lesson-6.html"><span class="n">6</span><span>Feature circuits and attribution graphs</span></a><a href="lesson-7.html"><span class="n">7</span><span>Steering</span></a><a href="lesson-8.html"><span class="n">8</span><span>Mechanisms over training</span></a><div class="grp">After the lessons</div><a href="lesson-9.html" aria-current="page"><span class="n">9</span><span>Tricks and tips</span></a></nav></aside><main><div class="view"><section class="lesson-top">
+<div class="eyebrow">Lesson 9 &#183; needs lessons 1 to 3</div>
+<h1>Tricks and tips</h1>
+<p class="lede">The earlier lessons each taught one method. This one collects the habits that make any of them work on your own question: checks that take one line, traps that cost a day, and a checklist to run before you report a result. We try each of them on the results of lesson 3.</p>
+<div class="facts"><span><strong>20 min</strong> reading</span><span><strong>15 min</strong> notebook</span><span>No video</span></div>
+<div class="actions"><a class="btn primary" href="https://colab.research.google.com/github/nura-j/mi-crash-course/blob/main/notebooks/09_tips.ipynb">Open in Colab</a><a class="btn secondary" href="../notebooks/09_tips.ipynb" download>Download notebook</a></div>
+<div class="otp" aria-label="On this page">
+<button type="button" data-jump="s91">9.1 Check the model can do the task first</button>
+<button type="button" data-jump="s92">9.2 Tokenisation traps</button>
+<button type="button" data-jump="s93">9.3 Sanity checks that take one line</button>
+<button type="button" data-jump="s94">9.4 Memory and speed</button>
+<button type="button" data-jump="s95">9.5 Finding models, dictionaries and checkpoints</button>
+<button type="button" data-jump="s96">9.6 Before you report: a checklist</button>
+<button type="button" data-jump="s97">9.7 Break it</button>
+<button type="button" data-jump="s98">9.8 Check your understanding</button>
+<button type="button" data-jump="s99">9.9 Summary and further reading</button>
+</div>
+</section>
 
-    <section class="lsec" id="t1">
-      <h2><span class="sn">9.1</span>Check the model can do the task first</h2>
-      <p class="prose">Interpreting a behaviour the model does not have produces confident nonsense. Before any probe or patch, score the whole dataset and look at both the accuracy and the size of the logit difference. Analyse the items the model gets wrong separately, or drop them and say so.</p>
-<pre class="code">lds = torch.stack([logit_diff(model(toks)) <span class="k">for</span> toks <span class="k">in</span> pairs_clean])
-print(<span class="s">f"{(lds > 0).float().mean():.0%} correct, mean logit difference {lds.mean():.2f}"</span>)</pre>
-    </section>
+<section class="lsec" id="s91">
+<h2><span class="sn">9.1</span>Check the model can do the task first</h2>
+<p class="prose">Interpreting a behaviour the model does not have produces confident nonsense. Before any probe or patch, score the whole dataset and look at both the accuracy and the size of the logit difference. Analyse the items the model gets wrong separately, or drop them and say so.</p>
+<pre class="code">pairs = ag.make_pairs(<span class="s">"pp"</span>, 100)  <span class="c"># the pairs from notebook 03</span>
+tokens = {f: ag.to_tokens(model, pairs, f) <span class="k">for</span> f <span class="k">in</span> (<span class="s">"clean"</span>, <span class="s">"corrupt"</span>)}
+good, bad = ag.answer_ids(model, pairs)
 
-    <section class="lsec" id="t2">
-      <h2><span class="sn">9.2</span>Tokenisation traps</h2>
-      <ul class="prose">
-        <li><strong>Leading spaces.</strong> <code>" is"</code> and <code>"is"</code> are different tokens. The word after another word almost always carries the space.</li>
-        <li><strong>Single-token answers.</strong> A logit difference needs each answer to be one token. Check with <code>to_single_token</code>, which raises an error otherwise.</li>
-        <li><strong>Equal lengths.</strong> A minimal pair only lines up position by position if both sentences have the same number of tokens. A plural can add a token.</li>
-        <li><strong>The first token.</strong> TransformerLens adds a beginning-of-sequence token by default, so position 0 is not your first word.</li>
-      </ul>
-<pre class="code">model.to_str_tokens(<span class="s">"The key to the cabinets"</span>)   <span class="c"># look before you index positions</span>
-model.to_single_token(<span class="s">" is"</span>)                     <span class="c"># fails loudly if the answer is two tokens</span></pre>
-    </section>
+lds = ag.logit_diff(model(tokens[<span class="s">"clean"</span>]), good, bad)
+print(<span class="s">f"{(lds &gt; 0).float().mean():.0%} correct, mean logit difference {lds.mean():.2f}"</span>)
+print(<span class="s">"wrong:"</span>, [p.clean <span class="k">for</span> p, ld <span class="k">in</span> zip(pairs, lds) <span class="k">if</span> ld &lt;= 0])</pre>
+<div class="out text">97% correct, mean logit difference 2.50
+wrong: ['The authors to the toy', 'The kings near the cup', 'The answers from the bell']</div>
+<p class="prose">Three of the 100 pairs behind lesson 3 are wrong, and reading them is worth the minute it takes. <em>The authors to the toy</em> is hardly English. We kept such sentences in, and the averages in lesson 3 include them.</p>
+<p class="prose">The check matters most when you leave the finished model. The same dataset scores 4% at training step 512 (see 9.5), and a heatmap made there would look just as tidy.</p>
+</section>
 
-    <section class="lsec" id="t3">
-      <h2><span class="sn">9.3</span>Sanity checks that take one line</h2>
-      <ul class="prose">
-        <li>Patching every activation from the clean run should give recovery 1; patching nothing should give 0. If not, the metric or the normalisation is wrong.</li>
-        <li>Compare every direction you find with a random direction of the same norm, and every probe with a control task.</li>
-        <li>Rerun the headline result on templates you did not look at while developing it.</li>
-      </ul>
-<pre class="code"><span class="k">def</span> recovery(patched_ld):
+<section class="lsec" id="s92">
+<h2><span class="sn">9.2</span>Tokenisation traps</h2>
+<ul class="prose">
+<li><strong>Leading spaces.</strong> <code>" is"</code> and <code>"is"</code> are different tokens. The word after another word almost always carries the space.</li>
+<li><strong>Single-token answers.</strong> A logit difference needs each answer to be one token. Check with <code>to_single_token</code>, which raises an error otherwise.</li>
+<li><strong>Equal lengths.</strong> A minimal pair only lines up position by position if both sentences have the same number of tokens. A plural can add a token.</li>
+<li><strong>The first token.</strong> TransformerLens adds a beginning-of-sequence token by default, so position 0 is not your first word.</li>
+</ul>
+<pre class="code">print(model.to_str_tokens(<span class="s">"The key to the cabinets"</span>))  <span class="c"># look before you index positions</span>
+print(model.to_single_token(<span class="s">" is"</span>), model.to_single_token(<span class="s">"is"</span>))  <span class="c"># with and without the space: two tokens</span>
+
+<span class="k">for</span> word <span class="k">in</span> (<span class="s">" is"</span>, <span class="s">" cabinets"</span>, <span class="s">" wardrobes"</span>):
+    <span class="k">try</span>:
+        print(repr(word), <span class="s">"is one token:"</span>, model.to_single_token(word))
+    <span class="k">except</span> AssertionError:  <span class="c"># fails loudly if the answer is two tokens</span>
+        print(repr(word), <span class="s">"is not:"</span>, model.to_str_tokens(word, prepend_bos=False))</pre>
+<div class="out text">['&lt;|endoftext|&gt;', 'The', ' key', ' to', ' the', ' cabinets']
+310 261</div>
+<div class="out text">' is' is one token: 310
+' cabinets' is one token: 47545
+' wardrobes' is not: [' ward', 'ro', 'bes']</div>
+<p class="prose"><em>Cabinets</em> is one token and <em>wardrobes</em> is three. If you add a noun to the dataset without checking, every position after it shifts by two, and a patch at "the last position" lands on a different word.</p>
+<p class="prose">The trap also catches people who know about it. For the optional GPT-2 XL part of lesson 3 we first planned to swap <em>The Eiffel Tower</em> for <em>The Big Ben Tower</em>. <em>Eiffel</em> is three tokens and <em>Big Ben</em> is two, so the pair could not be patched. <em>The Colosseum</em> has the right length.</p>
+</section>
+
+<section class="lsec" id="s93">
+<h2><span class="sn">9.3</span>Sanity checks that take one line</h2>
+<p class="prose"><strong>Know both ends of your scale.</strong> Patching every activation from the clean run should give recovery 1; patching nothing should give 0. If not, the metric or the normalisation is wrong.</p>
+<pre class="code">_, clean_cache = model.run_with_cache(tokens[<span class="s">"clean"</span>])
+score = <span class="k">lambda</span> logits: ag.logit_diff(logits, good, bad).mean().item()
+clean_ld, corrupt_ld = score(model(tokens[<span class="s">"clean"</span>])), score(model(tokens[<span class="s">"corrupt"</span>]))
+
+<span class="k">def</span> recovery(patched_ld):
     <span class="k">return</span> (patched_ld - corrupt_ld) / (clean_ld - corrupt_ld)
 
-<span class="k">assert</span> abs(recovery(clean_ld) - 1) &lt; 1e-6     <span class="c"># everything clean: full recovery</span>
-<span class="k">assert</span> abs(recovery(corrupt_ld)) &lt; 1e-6        <span class="c"># nothing patched: no recovery</span></pre>
-    </section>
+<span class="k">def</span> patched(hook_name, replace):
+    <span class="k">return</span> score(model.run_with_hooks(tokens[<span class="s">"corrupt"</span>], fwd_hooks=[(hook_name, replace)]))
 
-    <section class="lsec" id="t4">
-      <h2><span class="sn">9.4</span>Memory and speed</h2>
-      <ul class="prose">
-        <li>Cache only the activations you need with <code>names_filter</code>, and run analysis under <code>torch.inference_mode()</code>.</li>
-        <li>Batch your prompts rather than looping over single sentences.</li>
-        <li>Screen many components with attribution patching (lesson 4), then confirm the top few with real patching.</li>
-        <li>If a cell fails half-way through adding hooks, call <code>model.reset_hooks()</code> before trusting the next result.</li>
-      </ul>
-<pre class="code"><span class="k">with</span> torch.inference_mode():
-    _, cache = model.run_with_cache(tokens, names_filter=<span class="k">lambda</span> name: name.endswith(<span class="s">"hook_resid_pre"</span>))</pre>
-    </section>
+everything = patched(<span class="s">"blocks.0.hook_resid_pre"</span>, <span class="k">lambda</span> act, hook: clean_cache[hook.name])
+nothing = patched(<span class="s">"blocks.0.hook_resid_pre"</span>, <span class="k">lambda</span> act, hook: act)
+<span class="k">assert</span> abs(recovery(everything) - 1) &lt; 1e-4  <span class="c"># everything clean: full recovery</span>
+<span class="k">assert</span> abs(recovery(nothing)) &lt; 1e-4  <span class="c"># nothing patched: no recovery</span>
+print(<span class="s">f"everything patched {recovery(everything):.3f}, nothing patched {recovery(nothing):.3f}"</span>)</pre>
+<div class="out text">everything patched 1.000, nothing patched 0.000</div>
+<p class="prose"><strong>Compare with something random.</strong> Give every direction you find a random direction of the same size to beat, and every probe a control task. In lesson 3, head 5.5 recovered 0.80. Would any change of that size to the head's output have done the same?</p>
+<pre class="code"><span class="k">def</span> head_patch(z, hook, head, control=False):
+    change = clean_cache[hook.name][:, :, head] - z[:, :, head]
+    <span class="k">if</span> control:  <span class="c"># same size at every position, random direction</span>
+        noise = torch.randn_like(change)
+        change = noise / noise.norm(dim=-1, keepdim=True) * change.norm(dim=-1, keepdim=True)
+    z[:, :, head] += change
+    <span class="k">return</span> z
 
-    <section class="lsec" id="t5">
-      <h2><span class="sn">9.5</span>Finding models, dictionaries and checkpoints</h2>
-      <ul class="prose">
-        <li><a href="https://www.neuronpedia.org">Neuronpedia</a> hosts sparse autoencoder features and attribution graphs you can explore before downloading anything.</li>
-        <li>SAELens lists the pretrained sparse autoencoders it can load by name.</li>
-        <li>Pythia models come with training checkpoints that TransformerLens can load directly.</li>
-        <li>For models TransformerLens does not support, <a href="https://nnsight.net">nnsight</a> gives similar access to the model's internals.</li>
-      </ul>
-<pre class="code">early = HookedTransformer.from_pretrained(<span class="s">"pythia-70m-deduped"</span>, checkpoint_index=10)</pre>
-    </section>
+torch.manual_seed(0)
+name = <span class="s">"blocks.5.attn.hook_z"</span>
+real = recovery(patched(name, partial(head_patch, head=5)))
+random = [recovery(patched(name, partial(head_patch, head=5, control=True))) <span class="k">for</span> _ <span class="k">in</span> range(5)]
+print(<span class="s">f"head 5.5: recovery {real:.2f}; random changes of the same size: {[round(r, 2) for r in random]}"</span>)</pre>
+<div class="out text">head 5.5: recovery 0.80; random changes of the same size: [-0.01, 0.0, -0.01, 0.0, -0.01]</div>
+<p class="prose">No: five random changes of the same size recover nothing. The effect comes from <em>what</em> the head's output says, not from how much it was disturbed.</p>
+<p class="prose"><strong>Rerun the headline on data you did not look at.</strong> All of lesson 3's component results came from one template.</p>
+<pre class="code"><span class="k">def</span> head_recovery(pairs, layer=5, head=5):
+    good, bad = ag.answer_ids(model, pairs)
+    clean, corrupt = ag.to_tokens(model, pairs), ag.to_tokens(model, pairs, <span class="s">"corrupt"</span>)
+    _, cache = model.run_with_cache(clean, names_filter=<span class="s">f"blocks.{layer}.attn.hook_z"</span>)
+    <span class="k">def</span> patch(z, hook):
+        z[:, :, head] = cache[hook.name][:, :, head]
+        <span class="k">return</span> z
+    ld = <span class="k">lambda</span> logits: ag.logit_diff(logits, good, bad).mean().item()
+    start, end = ld(model(corrupt)), ld(model(clean))
+    <span class="k">return</span> (ld(model.run_with_hooks(corrupt, fwd_hooks=[(<span class="s">f"blocks.{layer}.attn.hook_z"</span>, patch)])) - start) / (end - start)
 
-    <section class="lsec" id="t6">
-      <h2><span class="sn">9.6</span>Before you report: a checklist</h2>
-      <ul class="check prose">
-        <li>Which experiment: denoising or noising, which ablation, which metric, which corruption.</li>
-        <li>Which data: how many items, which templates, and whether a held-out set gave the same result.</li>
-        <li>Which claim: decodable, necessary, sufficient, complete, or stable over training.</li>
-        <li>Which baseline: random direction, control task, or prompting.</li>
-        <li>What would refute it, and whether you tried.</li>
-      </ul>
-      <div class="breakit"><h3>Exercise</h3><p>Take one result from notebook 03 and run it through the checklist. Write down which item you could not answer yet.</p></div>
-      <h3>Further reading</h3>
-      <ul class="prose">
-        <li>Heimersheim and Nanda (2024), <em>How to use and interpret activation patching</em>, arXiv.</li>
-        <li>Fiotto-Kaufman et al. (2025), <em>NNsight and NDIF: democratizing access to open-weight foundation model internals</em>, ICLR.</li>
-        <li>Sharkey et al. (2025), <em>Open problems in mechanistic interpretability</em>, arXiv.</li>
-      </ul>
-    </section>
+<span class="k">for</span> template <span class="k">in</span> ag.TEMPLATES:
+    print(<span class="s">f"{template:10} recovery of head 5.5: {head_recovery(ag.make_pairs(template, 60, seed=7)):.2f}"</span>)
+print(<span class="s">f"was/were   recovery of head 5.5: {head_recovery(ag.make_pairs('pp', 60, seed=7, verbs=(' was', ' were'))):.2f}"</span>)</pre>
+<div class="out text">simple     recovery of head 5.5: 0.37
+pp         recovery of head 5.5: 0.80
+across_rc  recovery of head 5.5: 0.75
+within_rc  recovery of head 5.5: 0.52
+was/were   recovery of head 5.5: 0.84</div>
+<p class="prose">This check changes what you may say. The result holds for relative clauses (0.75) and for <em>was</em> and <em>were</em> (0.84). It is much weaker for a subject inside a relative clause (0.52) and for simple sentences (0.37), where the subject is the last or nearly the last word and other parts can do more of the work. "Head 5.5 carries agreement" is too broad. "Head 5.5 carries number across a second noun" fits the evidence.</p>
+</section>
+
+<section class="lsec" id="s94">
+<h2><span class="sn">9.4</span>Memory and speed</h2>
+<ul class="prose">
+<li>Cache only the activations you need with <code>names_filter</code>, and run analysis under <code>torch.inference_mode()</code>.</li>
+<li>Batch your prompts rather than looping over single sentences. The answers are the same, and it is faster.</li>
+<li>Screen many components with attribution patching (lesson 4), then confirm the top few with real patching.</li>
+<li>If you run two notebooks at once on a CPU, set <code>OMP_NUM_THREADS=2</code> for each. Otherwise they compete for the same cores and both slow down.</li>
+<li>If a cell fails half-way through adding hooks, call <code>model.reset_hooks()</code> before trusting the next result.</li>
+</ul>
+<pre class="code">size = <span class="k">lambda</span> cache: sum(v.numel() * v.element_size() <span class="k">for</span> v <span class="k">in</span> cache.values()) / 1e6
+<span class="k">with</span> torch.inference_mode():
+    _, everything_cached = model.run_with_cache(tokens[<span class="s">"clean"</span>])
+    _, cache = model.run_with_cache(tokens[<span class="s">"clean"</span>], names_filter=<span class="k">lambda</span> name: name.endswith(<span class="s">"hook_resid_pre"</span>))
+print(<span class="s">f"full cache {size(everything_cached):.0f} MB, filtered cache {size(cache):.0f} MB"</span>)</pre>
+<div class="out text">full cache 151 MB, filtered cache 7 MB</div>
+<p class="prose">For 100 short sentences the filter saves 95% of the memory. With longer text or a larger model it decides whether the analysis fits at all.</p>
+<p class="prose">The last point deserves a demonstration, because this mistake gives no error message:</p>
+<pre class="code"><span class="k">def</span> zero_head(z, hook):
+    z[:, :, 5] = 0
+    <span class="k">return</span> z
+
+model.add_hook(<span class="s">"blocks.5.attn.hook_z"</span>, zero_head)  <span class="c"># a hook left behind, as after a crashed cell</span>
+print(<span class="s">f"with a forgotten hook: {score(model(tokens['clean'])):.2f}"</span>)
+model.reset_hooks()
+print(<span class="s">f"after reset_hooks():   {score(model(tokens['clean'])):.2f}"</span>)</pre>
+<div class="out text">with a forgotten hook: 0.50
+after reset_hooks():   2.50</div>
+<p class="prose">With a forgotten hook, the "normal" model scores 0.50 instead of 2.50. Everything still runs, and every later number is wrong. Hooks passed to <code>run_with_hooks</code> are removed for you; those added with <code>add_hook</code> stay until you reset them.</p>
+</section>
+
+<section class="lsec" id="s95">
+<h2><span class="sn">9.5</span>Finding models, dictionaries and checkpoints</h2>
+<ul class="prose">
+<li><a href="https://www.neuronpedia.org">Neuronpedia</a> hosts sparse autoencoder features and attribution graphs you can explore before downloading anything.</li>
+<li>SAELens lists the pretrained sparse autoencoders it can load by name. Check how the activations were prepared: the SAEs for Pythia-70M need them raw, those for GPT-2 small need TransformerLens' centred weights, and the wrong choice only shows up as poor reconstruction.</li>
+<li>Pythia models come with training checkpoints that TransformerLens can load directly.</li>
+<li>For models TransformerLens does not support, <a href="https://nnsight.net">nnsight</a> gives similar access to the model's internals.</li>
+</ul>
+<pre class="code"><span class="k">from</span> transformer_lens <span class="k">import</span> HookedTransformer
+
+early = HookedTransformer.from_pretrained(<span class="s">"pythia-70m-deduped"</span>, checkpoint_index=10)
+print(<span class="s">"checkpoint_index=10 is training step"</span>, early.cfg.checkpoint_value)
+print(<span class="s">f"agreement accuracy at that step: {ag.evaluate(early, pairs)['accuracy']:.2f}"</span>)</pre>
+<div class="out text">checkpoint_index=10 is training step 512
+agreement accuracy at that step: 0.04</div>
+<p class="prose">Print the training step. <code>checkpoint_index</code> counts checkpoints, not steps, and index 10 is step 512.</p>
+</section>
+
+<section class="lsec" id="s96">
+<h2><span class="sn">9.6</span>Before you report: a checklist</h2>
+<ul class="check prose">
+<li>Which experiment: denoising or noising, which ablation, which metric, which corruption.</li>
+<li>Which data: how many items, which templates, and whether a held-out set gave the same result.</li>
+<li>Which claim: decodable, necessary, sufficient, complete, or stable over training.</li>
+<li>Which baseline: random direction, control task, or prompting.</li>
+<li>What would refute it, and whether you tried.</li>
+</ul>
+<p class="prose">Here is a result from lesson 3, written the way results often are, and again after the checklist.</p>
+<div class="scroll"><table class="pair">
+<thead><tr><th>Version</th><th>Text</th></tr></thead>
+<tbody>
+<tr><td>Before</td><td>Head 5.5 is responsible for 80% of agreement in Pythia-70M.</td></tr>
+<tr><td>After</td><td>Denoising head 5.5 at all positions recovers 0.80 of the logit difference on 100 <code>pp</code> pairs with both nouns flipped (random changes of the same size: 0.00). On held-out sets recovery is 0.75 across relative clauses and 0.37 on simple sentences. The head is sufficient to restore most of the behaviour across a second noun, under this corruption.</td></tr>
+</tbody></table></div>
+<p class="prose">The second version is longer, and a reader can check every part of it. The first contains two mistakes: recovery is not a share, and the result does not hold for all agreement.</p>
+</section>
+
+<section class="lsec" id="s97">
+<h2><span class="sn">9.7</span>Break it</h2>
+<div class="breakit"><h3>Take one result through the checklist</h3><ol>
+<li>Pick a result from notebook 03. The notebook for this lesson starts you off with the sentence above.</li>
+<li>Answer every item on the checklist. Use the numbers you measured.</li>
+<li>Write down which item you could not answer yet, and the experiment that would answer it.</li>
+</ol></div>
+<p class="prose">For head 5.5, one open item is whether the mechanism depends on this particular training run. Nothing in this course tests that. A second model with the same architecture and another random seed would.</p>
+</section>
+
+<section class="lsec" id="s98">
+<h2><span class="sn">9.8</span>Check your understanding</h2>
+<div class="quiz">
+<p><strong>1.</strong> You patch the clean activations at <em>every</em> position at layer 0 into the corrupted run and get a recovery of 0.85. What does that suggest?</p>
+<div class="opts">
+<button type="button" id="q1a" data-ok="0" data-fb="No. At layer 0 there is nowhere else: the rest of the model computes everything from this activation.">The model stores 15% of the information elsewhere.</button>
+<button type="button" id="q1b" data-ok="1" data-fb="Correct. Patching everything at layer 0 turns the corrupted run into the clean run, so recovery has to be 1.">There is a mistake in the patching code or in the metric.</button>
+<button type="button" id="q1c" data-ok="0" data-fb="No. The model is deterministic, and this check should give 1 to several decimals.">This is normal, because recovery is noisy.</button>
+</div>
+<p class="fb" aria-live="polite"></p>
+</div>
+<div class="quiz">
+<p><strong>2.</strong> A result holds on the template you developed it on and is half as large on another one. What do you report?</p>
+<div class="opts">
+<button type="button" id="q2a" data-ok="0" data-fb="That is the reason not to report it alone. Tuning on a dataset makes the result on it look better.">The first number, because the method was tuned there.</button>
+<button type="button" id="q2b" data-ok="0" data-fb="An average hides the finding that the effect depends on the construction.">The average of the two.</button>
+<button type="button" id="q2c" data-ok="1" data-fb="Correct. The limit of a result is part of the result.">Both numbers, and a claim that covers only what both support.</button>
+</div>
+<p class="fb" aria-live="polite"></p>
+</div>
+</section>
+
+<section class="lsec" id="s99">
+<h2><span class="sn">9.9</span>Summary and further reading</h2>
+<div class="summary">
+<div class="yes"><h4>What this lesson showed</h4><p>A few one-line checks change what may be said about a result. Head 5.5 passed the random control, and its effect turned out to depend on the construction.</p></div>
+<div class="no"><h4>What it did not show</h4><p>That a result which passes every item is true. The checklist finds common mistakes; it does not replace a second method or an independent replication.</p></div>
+</div>
+<ul class="prose">
+<li>Heimersheim and Nanda (2024), <em>How to use and interpret activation patching</em>, arXiv.</li>
+<li>Fiotto-Kaufman et al. (2025), <em>NNsight and NDIF: democratizing access to open-weight foundation model internals</em>, ICLR.</li>
+<li>Sharkey et al. (2025), <em>Open problems in mechanistic interpretability</em>, arXiv.</li>
+</ul>
+<p class="note">Going further: <a href="https://learnmechinterp.com/topics/">Learn MI</a> for breadth, and <a href="https://learn.arena.education">ARENA</a> for longer exercises on the methods of this course.</p>
+</section>
 <nav class="pager" aria-label="Lesson navigation"><a class="prev" href="lesson-8.html"><span>Previous</span>8 &#183; Mechanisms over training</a></nav></div></main></div><script>(function () {
   document.addEventListener('click', function (e) {
     var j = e.target.closest('[data-jump]');

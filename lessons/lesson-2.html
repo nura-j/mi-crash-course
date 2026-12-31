@@ -201,10 +201,308 @@ table.compare .ours { background: var(--navy-tint); }
 table.wide-l { min-width: 980px; }
 .home { max-width: 1040px; }
 .home .prose, .home .lede { max-width: 68ch; }
+.out.text { white-space: pre; overflow-x: auto; }
+.figure img { display: block; width: 100%; height: auto; background: #FFFFFF; }
+figure.figure { margin: 0; }
+.figure figcaption { font-family: var(--sans); font-size: 0.84rem; color: var(--muted); padding-top: 8px; }
 .check { list-style: none; padding-left: 0; }
 .check li { padding-left: 1.6em; position: relative; }
 .check li::before { content: ""; position: absolute; left: 0; top: 0.45em; width: 0.8em; height: 0.8em; border: 1.5px solid var(--teal); }
-</style></head><body><div class="topbar"><div class="topbar-in"><a class="brand" href="../index.html">MI Crash Course</a><div class="toplinks"><a href="../index.html#lessons">Lessons</a><a href="../syllabus.html">Syllabus</a><a href="../lessons/lesson-0.html">Start</a></div></div></div><div class="shell"><aside class="side" aria-label="Lessons"><nav><a href="../index.html"><span class="n">&#183;</span><span>Course home</span></a><a href="../syllabus.html"><span class="n">&#183;</span><span>Syllabus</span></a><div class="grp">Before you start</div><a href="lesson-0.html"><span class="n">0</span><span>The transformer as interpretability sees it</span></a><div class="grp">Lessons</div><a href="lesson-1.html"><span class="n">1</span><span>Reading a model&#x27;s prediction</span></a><a href="lesson-2.html" aria-current="page"><span class="n">2</span><span>Probing</span></a><a href="lesson-3.html"><span class="n">3</span><span>Activation patching</span></a><a href="lesson-4.html"><span class="n">4</span><span>Circuits, and how to evaluate them</span></a><a href="lesson-5.html"><span class="n">5</span><span>Sparse autoencoders</span></a><a href="lesson-6.html"><span class="n">6</span><span>Feature circuits and attribution graphs</span></a><a href="lesson-7.html"><span class="n">7</span><span>Steering</span></a><a href="lesson-8.html"><span class="n">8</span><span>Mechanisms over training</span></a><div class="grp">After the lessons</div><a href="lesson-9.html"><span class="n">9</span><span>Tricks and tips</span></a></nav></aside><main><div class="view"><section class="lesson-top"><div class="eyebrow">Lesson 2 &#183; needs lesson 1</div><h1>Probing</h1><p class="lede">Train probes, check them against a control task, and test whether the model uses what they find.</p><div class="facts"><span><strong>20 min reading &#183; 3 short videos &#183; 30 min code</strong></span><span>Text and code, with short videos</span><span class="chip status">Outline &#183; full lesson in production</span></div><div class="actions"><span class="btn off" aria-disabled="true">Open in Colab (at launch)</span></div></section><section><h2>In this lesson</h2><ol class="outline-list prose"><li>2.1 A linear probe and a layer sweep <span class="min">&#183; 5 min &#183; short video</span></li><li>2.2 Selectivity and control tasks <span class="min">&#183; 6 min &#183; short video</span></li><li>2.3 Difference of means: the simplest direction <span class="min">&#183; 4 min</span></li><li>2.4 Decodable is not used: erase the direction and measure the behaviour <span class="min">&#183; 7 min &#183; short video</span></li><li>2.5 When a probe finds information the model should ignore <span class="min">&#183; 3 min</span></li></ol></section><section><h2>What you will run</h2><div class="stack-sm prose"><p class="case anchor"><span class="chip anchor">Main example</span> Probe the number of the subject across every layer of Pythia-70M, then the number of the attractor noun, which the model should ignore.</p><p class="case contrast"><span class="chip contrast">Second case</span> A sentiment direction in GPT-2 small: find it, remove it, and measure what happens to sentiment words.</p></div><div class="breakit"><h3>Break it</h3><p>Remove the subject-number direction from the model and measure how much agreement drops, compared with removing a random direction.</p></div></section><section><h2>Further reading</h2><ul class="prose"><li>Hewitt and Liang (2019), Designing and interpreting probes with control tasks, EMNLP.</li><li>Elazar, Ravfogel, Jacovi and Goldberg (2021), Amnesic probing: behavioral explanation with amnesic counterfactuals, TACL.</li><li>Belinkov (2022), Probing classifiers: promises, shortcomings, and advances, Computational Linguistics.</li></ul></section><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="lesson-1.html"><span>Previous</span>1 &#183; Reading a model&#x27;s prediction</a><a class="next" href="lesson-3.html"><span>Next</span>3 &#183; Activation patching</a></nav></div></main></div><script>(function () {
+</style></head><body><div class="topbar"><div class="topbar-in"><a class="brand" href="../index.html">MI Crash Course</a><div class="toplinks"><a href="../index.html#lessons">Lessons</a><a href="../syllabus.html">Syllabus</a><a href="../lessons/lesson-0.html">Start</a></div></div></div><div class="shell"><aside class="side" aria-label="Lessons"><nav><a href="../index.html"><span class="n">&#183;</span><span>Course home</span></a><a href="../syllabus.html"><span class="n">&#183;</span><span>Syllabus</span></a><div class="grp">Before you start</div><a href="lesson-0.html"><span class="n">0</span><span>The transformer as interpretability sees it</span></a><div class="grp">Lessons</div><a href="lesson-1.html"><span class="n">1</span><span>Reading a model&#x27;s prediction</span></a><a href="lesson-2.html" aria-current="page"><span class="n">2</span><span>Probing</span></a><a href="lesson-3.html"><span class="n">3</span><span>Activation patching</span></a><a href="lesson-4.html"><span class="n">4</span><span>Circuits, and how to evaluate them</span></a><a href="lesson-5.html"><span class="n">5</span><span>Sparse autoencoders</span></a><a href="lesson-6.html"><span class="n">6</span><span>Feature circuits and attribution graphs</span></a><a href="lesson-7.html"><span class="n">7</span><span>Steering</span></a><a href="lesson-8.html"><span class="n">8</span><span>Mechanisms over training</span></a><div class="grp">After the lessons</div><a href="lesson-9.html"><span class="n">9</span><span>Tricks and tips</span></a></nav></aside><main><div class="view"><section class="lesson-top">
+<div class="eyebrow">Lesson 2 &#183; needs lesson 1</div>
+<h1>Probing</h1>
+<p class="lede">A probe is a small classifier trained on a model's activations. If it can read the number of the subject, the number is in there. That is all it shows. In this lesson you train probes that succeed on the information you care about, on information the model should ignore, and on labels you made up, and then you find out which of them the model uses.</p>
+<div class="facts"><span><strong>20 min</strong> reading</span><span><strong>3</strong> short videos, 13 min</span><span><strong>30 min</strong> notebook</span><span>Laptop CPU</span></div>
+<div class="actions"><a class="btn primary" href="https://colab.research.google.com/github/nura-j/mi-crash-course/blob/main/notebooks/02_probing.ipynb">Open in Colab</a><a class="btn secondary" href="../notebooks/02_probing.ipynb" download>Download notebook</a></div>
+<div class="otp" aria-label="On this page">
+<button type="button" data-jump="s21">2.1 A linear probe and a layer sweep</button>
+<button type="button" data-jump="s22">2.2 Selectivity and control tasks</button>
+<button type="button" data-jump="s23">2.3 Difference of means: the simplest direction</button>
+<button type="button" data-jump="s24">2.4 Decodable is not used</button>
+<button type="button" data-jump="s25">2.5 When a probe finds information the model should ignore</button>
+<button type="button" data-jump="s26">2.6 Break it</button>
+<button type="button" data-jump="s27">2.7 Check your understanding</button>
+<button type="button" data-jump="s28">2.8 Summary and further reading</button>
+</div>
+</section>
+
+<section class="lsec" id="s21">
+<h2><span class="sn">2.1</span>A linear probe and a layer sweep</h2>
+<div class="video"><div class="thumb"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8,5 19,12 8,19" fill="#FFFFFF"/></svg></div><div class="vt"><strong>Short video &#183; 4 min</strong><span>Training one probe per layer and reading the curve. Not recorded yet; the text below covers the same ground.</span></div></div>
+<p class="prose">In lesson 1 the logit lens could not find the subject's number before layer 4. The lens reads only what is already in the format of the output vocabulary. A <strong>linear probe</strong> learns its own format: it is a logistic regression that takes an activation vector and predicts a label, here <em>singular</em> or <em>plural</em>. If it does well on new examples, the label is <strong>linearly decodable</strong> from that activation.</p>
+<p class="prose">Three design choices matter more than the classifier.</p>
+<ul class="prose">
+<li><strong>Where to read.</strong> We probe two positions: the subject token (<em>key</em>) and the last position before the verb (<em>cabinets</em>), after every layer.</li>
+<li><strong>What varies.</strong> Subject and attractor number are independent in this dataset. All four combinations are equally common, so a probe cannot get the subject's number from the attractor's.</li>
+<li><strong>What is held out.</strong> Training and test sentences use <em>different nouns</em>. A probe that memorises which words are plural will fail on the test set.</li>
+</ul>
+<pre class="code">train = ag.make_pairs(<span class="s">"pp"</span>, 400, attractor=<span class="s">"both"</span>, nouns=<span class="s">"train"</span>, seed=1)
+test = ag.make_pairs(<span class="s">"pp"</span>, 200, attractor=<span class="s">"both"</span>, nouns=<span class="s">"test"</span>, seed=2)
+STAGES = [<span class="s">f"blocks.{l}.hook_resid_pre"</span> <span class="k">for</span> l <span class="k">in</span> range(6)] + [<span class="s">"blocks.5.hook_resid_post"</span>]
+SUBJECT, LAST = 2, -1
+
+<span class="k">def</span> activations(pairs, pos):
+    <span class="s">"""Residual stream at one position: [stage, sentence, d_model]."""</span>
+    _, cache = model.run_with_cache(ag.to_tokens(model, pairs), names_filter=<span class="k">lambda</span> name: name <span class="k">in</span> STAGES)
+    <span class="k">return</span> torch.stack([cache[name][:, pos] <span class="k">for</span> name <span class="k">in</span> STAGES])
+
+X_train = {pos: activations(train, pos) <span class="k">for</span> pos <span class="k">in</span> (SUBJECT, LAST)}
+X_test = {pos: activations(test, pos) <span class="k">for</span> pos <span class="k">in</span> (SUBJECT, LAST)}
+labels = <span class="k">lambda</span> pairs, what: torch.tensor([getattr(p, what) <span class="k">for</span> p <span class="k">in</span> pairs])
+y_train = {w: labels(train, w) <span class="k">for</span> w <span class="k">in</span> (<span class="s">"subject_number"</span>, <span class="s">"attractor_number"</span>)}
+y_test = {w: labels(test, w) <span class="k">for</span> w <span class="k">in</span> (<span class="s">"subject_number"</span>, <span class="s">"attractor_number"</span>)}
+print(X_train[SUBJECT].shape, <span class="s">"share of plural subjects in the test set:"</span>, y_test[<span class="s">"subject_number"</span>].float().mean().item())
+
+<span class="k">def</span> logistic_accuracy(x_train, y_train, x_test, y_test):
+    mean, std = x_train.mean(0), x_train.std(0) + 1e-6
+    probe = LogisticRegression(C=0.1, max_iter=1000).fit(((x_train - mean) / std).numpy(), y_train.numpy())
+    <span class="k">return</span> probe.score(((x_test - mean) / std).numpy(), y_test.numpy())
+
+<span class="k">def</span> sweep(fit, pos, what):
+    <span class="k">return</span> [fit(X_train[pos][s], y_train[what], X_test[pos][s], y_test[what]) <span class="k">for</span> s <span class="k">in</span> range(len(STAGES))]
+
+probes = {<span class="s">"subject number, at the subject"</span>: sweep(logistic_accuracy, SUBJECT, <span class="s">"subject_number"</span>),
+          <span class="s">"subject number, before the verb"</span>: sweep(logistic_accuracy, LAST, <span class="s">"subject_number"</span>),
+          <span class="s">"attractor number, before the verb"</span>: sweep(logistic_accuracy, LAST, <span class="s">"attractor_number"</span>)}
+<span class="k">for</span> name, acc <span class="k">in</span> probes.items():
+    print(<span class="s">f"{name:35}"</span>, [<span class="s">f"{a:.2f}"</span> <span class="k">for</span> a <span class="k">in</span> acc])</pre>
+<div class="out text">subject number, at the subject      ['1.00', '1.00', '1.00', '1.00', '1.00', '1.00', '1.00']
+subject number, before the verb     ['0.51', '0.71', '0.75', '0.94', '0.94', '0.99', '1.00']
+attractor number, before the verb   ['1.00', '1.00', '1.00', '1.00', '1.00', '1.00', '1.00']</div>
+<p class="prose">The seven numbers in each row are the embedding and then the output of layers 0 to 5. The rows show three different patterns.</p>
+<p class="prose"><strong>At the subject</strong>, the subject's number is perfectly decodable everywhere, even from the embedding. The model has not computed anything yet. The embeddings of plural nouns simply share something that those of singular nouns lack, and this generalises to nouns the probe never saw.</p>
+<p class="prose"><strong>Before the verb</strong>, the subject's number starts at chance (0.51), because the embedding of <em>cabinets</em> knows nothing about <em>key</em>. It rises to 0.94 after layer 2 and 0.99 after layer 4. Attention has brought the information over. The lens in lesson 1 saw a correct preference only after layer 4; the probe finds the number two layers earlier, because it does not require the output format.</p>
+<p class="prose">The third row is a different variable, and we return to it in section 2.5.</p>
+</section>
+
+<section class="lsec" id="s22">
+<h2><span class="sn">2.2</span>Selectivity and control tasks</h2>
+<div class="video"><div class="thumb"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8,5 19,12 8,19" fill="#FFFFFF"/></svg></div><div class="vt"><strong>Short video &#183; 4 min</strong><span>Why a probe that learns nonsense labels should worry you. Not recorded yet; the text below covers the same ground.</span></div></div>
+<p class="prose">How impressive is an accuracy of 1.00? The probe has 512 inputs and can fit many patterns, including useless ones. Hewitt and Liang (2019) propose a <strong>control task</strong>: give the probe labels that mean nothing, and see how well it does.</p>
+<p class="prose">We give every noun form a random label that stays fixed for that form: perhaps <em>key</em> gets 1, <em>keys</em> gets 0, <em>door</em> gets 0. There is no pattern to discover, so the only way to succeed is to memorise words. <strong>Selectivity</strong> is the accuracy on the real task minus the accuracy on the control task. Memorising can only pay off on words seen in training, so in this test, for both tasks, the same nouns appear in training and test.</p>
+<pre class="code">rng = np.random.default_rng(0)
+word = <span class="k">lambda</span> p: (p.subject, p.subject_number)
+control_label = {w: int(rng.integers(2)) <span class="k">for</span> w <span class="k">in</span> sorted({word(p) <span class="k">for</span> p <span class="k">in</span> ag.make_pairs(<span class="s">"simple"</span>, 220)})}
+
+seen = [p <span class="k">for</span> p <span class="k">in</span> ag.make_pairs(<span class="s">"pp"</span>, 1500, attractor=<span class="s">"both"</span>, seed=3) <span class="k">if</span> word(p) <span class="k">in</span> control_label]
+half = len(seen) // 2
+fit_set, eval_set = seen[:half], seen[half:]
+x_fit, x_eval = activations(fit_set, SUBJECT), activations(eval_set, SUBJECT)
+real = <span class="k">lambda</span> ps: labels(ps, <span class="s">"subject_number"</span>)
+fake = <span class="k">lambda</span> ps: torch.tensor([control_label[word(p)] <span class="k">for</span> p <span class="k">in</span> ps])
+
+real_acc = [logistic_accuracy(x_fit[s], real(fit_set), x_eval[s], real(eval_set)) <span class="k">for</span> s <span class="k">in</span> range(7)]
+fake_acc = [logistic_accuracy(x_fit[s], fake(fit_set), x_eval[s], fake(eval_set)) <span class="k">for</span> s <span class="k">in</span> range(7)]
+print(<span class="s">"stage     number  control  selectivity"</span>)
+<span class="k">for</span> s <span class="k">in</span> range(7):
+    print(<span class="s">f"{stage_names[s]:8}  {real_acc[s]:.2f}    {fake_acc[s]:.2f}     {real_acc[s] - fake_acc[s]:.2f}"</span>)</pre>
+<div class="out text">stage     number  control  selectivity
+embed     1.00    0.98     0.02
+layer 0   1.00    0.98     0.02
+layer 1   1.00    0.98     0.02
+layer 2   1.00    0.98     0.02
+layer 3   1.00    0.98     0.02
+layer 4   1.00    0.98     0.02
+layer 5   1.00    0.96     0.04</div>
+<p class="prose">The probe learns the nonsense labels almost perfectly (0.98). Its selectivity is 0.02 at nearly every layer. In this setting, an accuracy of 1.00 on number is no evidence that the model represents number: a probe this flexible can sort 220 word forms into two groups in any way you like.</p>
+<p class="prose">Two things rescue the result. The first you have already seen: testing on <em>unseen nouns</em>. The random labels cannot generalise to a new noun, while number does. The second is a weaker probe.</p>
+</section>
+
+<section class="lsec" id="s23">
+<h2><span class="sn">2.3</span>Difference of means: the simplest direction</h2>
+<p class="prose">Take the mean activation of the plural sentences, subtract the mean of the singular ones, and call the result the <strong>number direction</strong>. To classify, project an activation on that direction and compare with a threshold half-way. Nothing is optimised, so there is little room to memorise.</p>
+<pre class="code"><span class="k">def</span> mean_direction(x, y):
+    <span class="s">"""Unit vector from the singular mean to the plural mean."""</span>
+    d = x[y == 1].mean(0) - x[y == 0].mean(0)
+    <span class="k">return</span> d / d.norm()
+
+<span class="k">def</span> means_accuracy(x_train, y_train, x_test, y_test):
+    d = mean_direction(x_train, y_train)
+    threshold = ((x_train[y_train == 1] @ d).mean() + (x_train[y_train == 0] @ d).mean()) / 2
+    <span class="k">return</span> ((x_test @ d &gt; threshold).long() == y_test).float().mean().item()
+
+means = {<span class="s">"subject number, at the subject"</span>: sweep(means_accuracy, SUBJECT, <span class="s">"subject_number"</span>),
+         <span class="s">"subject number, before the verb"</span>: sweep(means_accuracy, LAST, <span class="s">"subject_number"</span>),
+         <span class="s">"attractor number, before the verb"</span>: sweep(means_accuracy, LAST, <span class="s">"attractor_number"</span>)}
+<span class="k">for</span> name, acc <span class="k">in</span> means.items():
+    print(<span class="s">f"{name:35}"</span>, [<span class="s">f"{a:.2f}"</span> <span class="k">for</span> a <span class="k">in</span> acc])</pre>
+<div class="out text">subject number, at the subject      ['1.00', '0.98', '1.00', '1.00', '1.00', '1.00', '0.91']
+subject number, before the verb     ['0.50', '0.47', '0.56', '0.73', '0.75', '0.92', '0.89']
+attractor number, before the verb   ['1.00', '1.00', '1.00', '1.00', '1.00', '1.00', '0.79']</div>
+<pre class="code">fake_means = [means_accuracy(x_fit[s], fake(fit_set), x_eval[s], fake(eval_set)) <span class="k">for</span> s <span class="k">in</span> range(7)]
+real_means = [means_accuracy(x_fit[s], real(fit_set), x_eval[s], real(eval_set)) <span class="k">for</span> s <span class="k">in</span> range(7)]
+print(<span class="s">"difference of means, number: "</span>, [<span class="s">f"{a:.2f}"</span> <span class="k">for</span> a <span class="k">in</span> real_means])
+print(<span class="s">"difference of means, control:"</span>, [<span class="s">f"{a:.2f}"</span> <span class="k">for</span> a <span class="k">in</span> fake_means])</pre>
+<div class="out text">difference of means, number:  ['1.00', '0.98', '1.00', '1.00', '1.00', '1.00', '0.88']
+difference of means, control: ['0.67', '0.63', '0.58', '0.59', '0.57', '0.55', '0.57']</div>
+<p class="prose">The simple probe finds the subject's number at the subject as well as logistic regression does, up to layer 4. On the control task it reaches only 0.55 to 0.67, so its selectivity is around 0.4 at most layers. Before the verb it is worse than logistic regression: 0.73 after layer 2, against 0.94.</p>
+<figure class="figure"><img src="figures/lesson2_sweep_figure.png" alt="Two line charts of probe accuracy by layer. Left, logistic regression: subject number at the subject and attractor number before the verb are at 1.00 throughout; subject number before the verb climbs from 0.51 to 1.00. Right, difference of means: the same shape, but the climbing line reaches 0.92, and all three fall at layer 5."><figcaption>Accuracy on unseen nouns. The rising line is the subject's number arriving at the last position.</figcaption></figure>
+<p class="prose">The drop after layer 5 is worth noticing. The number is still there, since logistic regression finds it, but the difference of the two means no longer separates the classes well. A failed probe tells you about the probe as well as the model.</p>
+<p class="prose">Difference of means has one more advantage: it gives you a <em>direction</em> in the residual stream. You can remove it, as you do next, or add it, as you will in lesson 7.</p>
+</section>
+
+<section class="lsec" id="s24">
+<h2><span class="sn">2.4</span>Decodable is not used</h2>
+<div class="video"><div class="thumb"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8,5 19,12 8,19" fill="#FFFFFF"/></svg></div><div class="vt"><strong>Short video &#183; 5 min</strong><span>Erasing a direction and watching the behaviour. Not recorded yet; the text below covers the same ground.</span></div></div>
+<p class="prose">A probe reads the activations from outside. The rest of the model may never look at what the probe found. To claim the model <em>uses</em> the information, you have to take it away and see whether the behaviour changes. Elazar et al. (2021) call this amnesic probing.</p>
+<p class="prose">The erasure is a single projection. For each sentence, measure how far the activation lies along the direction, and move it to the average value. Everything at right angles to the direction stays as it was.</p>
+<pre class="code">held_out = ag.make_pairs(<span class="s">"pp"</span>, 100, attractor=<span class="s">"mismatch"</span>, nouns=<span class="s">"test"</span>, seed=4)
+tokens = ag.to_tokens(model, held_out)
+good, bad = ag.answer_ids(model, held_out)
+random_direction = torch.randn(512, generator=torch.Generator().manual_seed(0))
+random_direction /= random_direction.norm()
+
+<span class="k">def</span> erase_and_score(stage, pos, d, mean):
+    <span class="k">def</span> erase(resid, hook):
+        resid[:, pos] -= ((resid[:, pos] - mean) @ d)[:, None] * d  <span class="c"># move every sentence to the average value along d</span>
+        <span class="k">return</span> resid
+    ld = ag.logit_diff(model.run_with_hooks(tokens, fwd_hooks=[(STAGES[stage], erase)]), good, bad)
+    <span class="k">return</span> (ld &gt; 0).float().mean().item(), ld.mean().item()
+
+base = ag.evaluate(model, held_out)
+print(<span class="s">f"no erasure: accuracy {base['accuracy']:.2f}, logit difference {base['logit_diff']:.2f}"</span>)
+results = {}
+<span class="k">for</span> where, pos <span class="k">in</span> [(<span class="s">"at the subject"</span>, SUBJECT), (<span class="s">"before the verb"</span>, LAST)]:
+    <span class="k">for</span> kind <span class="k">in</span> [<span class="s">"subject number"</span>, <span class="s">"attractor number"</span>, <span class="s">"random"</span>]:
+        <span class="k">if</span> where == <span class="s">"at the subject"</span> <span class="k">and</span> kind == <span class="s">"attractor number"</span>:
+            <span class="k">continue</span>  <span class="c"># the attractor has not been read yet</span>
+        row = []
+        <span class="k">for</span> s <span class="k">in</span> range(7):
+            x = X_train[pos][s]
+            d = random_direction <span class="k">if</span> kind == <span class="s">"random"</span> <span class="k">else</span> mean_direction(x, y_train[kind.replace(<span class="s">" "</span>, <span class="s">"_"</span>)])
+            row.append(erase_and_score(s, pos, d, x.mean(0)))
+        results[where, kind] = row
+        print(<span class="s">f"{where}, {kind}"</span>)
+        print(<span class="s">"    accuracy  "</span>, *[<span class="s">f"{a:5.2f}"</span> <span class="k">for</span> a, _ <span class="k">in</span> row])
+        print(<span class="s">"    logit diff"</span>, *[<span class="s">f"{l:5.1f}"</span> <span class="k">for</span> _, l <span class="k">in</span> row])</pre>
+<p class="prose">Before you trust an erasure, check that it erased something:</p>
+<pre class="code"><span class="k">def</span> refit_after_erasure(stage, pos):
+    x, xt = X_train[pos][stage], X_test[pos][stage]
+    d, mean = mean_direction(x, y_train[<span class="s">"subject_number"</span>]), x.mean(0)
+    clean = <span class="k">lambda</span> v: v - ((v - mean) @ d)[:, None] * d
+    <span class="k">return</span> logistic_accuracy(clean(x), y_train[<span class="s">"subject_number"</span>], clean(xt), y_test[<span class="s">"subject_number"</span>])
+
+<span class="k">for</span> s <span class="k">in</span> (0, 3, 5):
+    print(<span class="s">f"new probe at the subject after erasing one direction, {stage_names[s]}: accuracy {refit_after_erasure(s, SUBJECT):.2f}"</span>)</pre>
+<div class="out text">new probe at the subject after erasing one direction, embed: accuracy 0.50
+new probe at the subject after erasing one direction, layer 2: accuracy 0.50
+new probe at the subject after erasing one direction, layer 4: accuracy 0.50</div>
+<p class="prose">A new logistic regression, trained after the erasure, is at chance. This is no accident. Once the two class means are equal, the best a logistic regression can do on the training data is to ignore the input. One projection along the difference of means is enough to make the label undecodable <em>for a linear probe</em>, though a non-linear one might still find it.</p>
+</section>
+
+<section class="lsec" id="s25">
+<h2><span class="sn">2.5</span>When a probe finds information the model should ignore</h2>
+<p class="prose">Go back to the third row of the first table. The attractor's number, read at the last position, has accuracy 1.00 at every layer. Of course it has: the last token <em>is</em> the attractor. But a verb should agree with its subject, so the model has no good reason to use this. If probe accuracy measured importance, the attractor would look as important as the subject.</p>
+<p class="prose">This is a central point of the review of probing by Belinkov (2022): a probe shows what is present, and models carry a lot of information they do not need for the task at hand. The next section tests whether this is such a case.</p>
+</section>
+
+<section class="lsec" id="s26">
+<h2><span class="sn">2.6</span>Break it</h2>
+<div class="breakit"><h3>Which of these directions does the model use?</h3><ol>
+<li>Erase the subject-number direction at the subject, one layer at a time. Measure agreement on held-out nouns.</li>
+<li>Erase it at the last position instead.</li>
+<li>Repeat with two comparisons: a random direction, and the attractor-number direction. Predict the result for the attractor before you look.</li>
+</ol></div>
+<div class="out text">no erasure: accuracy 1.00, logit difference 2.59
+at the subject, subject number
+    accuracy    0.54  0.51  0.50  0.61  0.64  0.67  1.00
+    logit diff   0.0  -0.1  -0.1   0.6   0.6   0.5   2.6
+at the subject, random
+    accuracy    1.00  1.00  1.00  1.00  1.00  1.00  1.00
+    logit diff   2.6   2.6   2.6   2.6   2.6   2.6   2.6
+before the verb, subject number
+    accuracy    1.00  1.00  1.00  1.00  1.00  0.98  0.65
+    logit diff   2.6   2.6   2.6   2.6   2.5   2.0   0.5
+before the verb, attractor number
+    accuracy    1.00  1.00  1.00  1.00  1.00  1.00  1.00
+    logit diff   3.1   3.2   3.1   3.1   3.0   3.1   3.1
+before the verb, random
+    accuracy    0.99  1.00  1.00  1.00  1.00  1.00  1.00
+    logit diff   2.6   2.6   2.6   2.6   2.6   2.6   2.6</div>
+<figure class="figure"><img src="figures/lesson2_erase_figure.png" alt="Two line charts of the logit difference after erasing a direction at each layer. Left, at the subject: erasing subject number brings it from 2.59 to about zero for early layers and about 0.6 for layers 2 to 4; a random direction has no effect. Right, before the verb: erasing subject number has no effect until layer 3, then falls to 2.0 and 0.5; erasing attractor number raises it to about 3.1."><figcaption>Agreement on 100 held-out <code>pp</code> sentences after erasing one direction, at one position and one layer. The dashed line is the unchanged model.</figcaption></figure>
+<p class="prose"><strong>At the subject, the direction is used.</strong> Erasing one direction out of 512 takes the logit difference from 2.59 to about 0 and accuracy to 0.50 to 0.54. A random direction does nothing. From layer 2 onwards the damage is smaller (0.6), because some of the information has already left the subject by then, as you will see again with patching in lesson 3. After layer 5 there is no effect at all: the number is still decodable there (0.91 or better), but nothing is left to read it.</p>
+<p class="prose"><strong>Before the verb, decodable and used come apart.</strong> After layer 2, logistic regression reads the subject's number at the last position with accuracy 0.94. Erasing its difference-of-means direction there leaves the logit difference at 2.6. The information is present, and removing it costs nothing. Only after layer 4 does erasure start to hurt.</p>
+<p class="prose"><strong>The attractor is not ignored.</strong> Erasing the attractor's number <em>improves</em> agreement, from 2.6 to about 3.1. So the model does use this information, and it uses it to its own cost. We expected "decodable but unused" and found "decodable and slightly harmful". The probe alone could not have told you which.</p>
+<div class="tip"><h4>How strong is the random baseline?</h4><p>A random direction in 512 dimensions captures very little of the variation in the activations, so removing it changes almost nothing. It rules out the idea that any projection breaks the model. It does not rule out that removing some <em>other</em> meaningful direction would hurt as much. The attractor direction is the more demanding comparison here, because it carries real information of the same kind.</p></div>
+<div class="tip contrast"><h4><span class="chip contrast">Second case</span> A sentiment direction in GPT-2 small</h4><p>Tigges et al. (2023) report that sentiment lies along a single direction in several language models. You can test this with the same tools. Take short reviews such as <em>I thought this book was fantastic, and I loved it. Overall, the book was</em>, compute the difference of means at layer 6, and check it on reviews with new adjectives and new nouns. The direction separates them perfectly (1.00).</p></div>
+<p class="prose">Now the harder question. The behaviour is the gap between positive and negative reviews in how strongly the model prefers words like <em>great</em> over words like <em>terrible</em> as the next word. Remove the direction from every layer and position, and see how much of the gap is left.</p>
+<pre class="code"><span class="k">def</span> last_token(texts, hooks=[], names=<span class="k">lambda</span> n: False):
+    <span class="s">"""Pads on the right and reads the last real token of each text."""</span>
+    toks = gpt2.to_tokens([t <span class="k">for</span> t, _ <span class="k">in</span> texts])
+    ends = torch.tensor([gpt2.to_tokens(t).shape[1] - 1 <span class="k">for</span> t, _ <span class="k">in</span> texts])
+    <span class="k">with</span> gpt2.hooks(fwd_hooks=hooks):
+        logits, cache = gpt2.run_with_cache(toks, names_filter=names)
+    rows = torch.arange(len(texts))
+    <span class="k">return</span> logits[rows, ends], {k: v[rows, ends] <span class="k">for</span> k, v <span class="k">in</span> cache.items()}
+
+LAYER = 6
+name = <span class="s">f"blocks.{LAYER}.hook_resid_pre"</span>
+y_fit, y_new = (torch.tensor([y <span class="k">for</span> _, y <span class="k">in</span> t]) <span class="k">for</span> t <span class="k">in</span> (fit, new))
+x_fit6 = last_token(fit, names=<span class="k">lambda</span> n: n == name)[1][name]
+x_new6 = last_token(new, names=<span class="k">lambda</span> n: n == name)[1][name]
+sentiment = mean_direction(x_fit6, y_fit)
+print(<span class="s">"direction separates new reviews:"</span>, <span class="s">f"{means_accuracy(x_fit6, y_fit, x_new6, y_new):.2f}"</span>)
+
+<span class="k">def</span> sentiment_gap(hooks=[]):
+    <span class="s">"""How much further the good words are ahead after positive reviews than after negative ones."""</span>
+    logits, _ = last_token(new, hooks)
+    score = logits[:, good_words].mean(-1) - logits[:, bad_words].mean(-1)
+    <span class="k">return</span> (score[y_new == 1].mean() - score[y_new == 0].mean()).item()
+
+<span class="k">def</span> ablate(d):
+    <span class="k">def</span> hook_fn(resid, hook):
+        <span class="k">return</span> resid - (resid @ d)[..., None] * d
+    <span class="k">return</span> [(<span class="s">f"blocks.{l}.hook_resid_pre"</span>, hook_fn) <span class="k">for</span> l <span class="k">in</span> range(12)] + [(<span class="s">"blocks.11.hook_resid_post"</span>, hook_fn)]
+
+gap = sentiment_gap()
+other = torch.randn(768, generator=torch.Generator().manual_seed(0)); other /= other.norm()
+print(<span class="s">f"gap between positive and negative reviews: {gap:.2f}"</span>)
+print(<span class="s">f"after removing the sentiment direction:    {sentiment_gap(ablate(sentiment)):.2f}"</span>)
+print(<span class="s">f"after removing a random direction:         {sentiment_gap(ablate(other)):.2f}"</span>)</pre>
+<div class="out text">direction separates new reviews: 1.00
+gap between positive and negative reviews: 4.04
+after removing the sentiment direction:    2.08
+after removing a random direction:         3.68</div>
+<p class="prose">Removing the direction takes the gap from 4.04 to 2.08, about half. A random direction takes it to 3.68. So the model uses this direction, but half of the behaviour survives without it. "There is a sentiment direction" is supported. "Sentiment is this direction" is not, at least for the direction we found from 72 short reviews.</p>
+</section>
+
+<section class="lsec" id="s27">
+<h2><span class="sn">2.7</span>Check your understanding</h2>
+<div class="quiz">
+<p><strong>1.</strong> A logistic regression reads a grammatical feature from layer 3 with 98% accuracy, on the same words it was trained on. What do you need before claiming that the model represents this feature?</p>
+<div class="opts">
+<button type="button" id="q1a" data-ok="0" data-fb="Not enough. If the probe is memorising words, it will do so at every layer, as the control task in this lesson did.">A second layer with the same accuracy.</button>
+<button type="button" id="q1b" data-ok="1" data-fb="Correct. Both separate a general pattern from memorised words. Our probe scored 0.98 on random labels for the words it was trained on.">A control task, or a test on words the probe never saw.</button>
+<button type="button" id="q1c" data-ok="0" data-fb="That makes it worse. A more flexible probe memorises more easily, so its accuracy says less.">A larger probe, to be sure nothing is missed.</button>
+</div>
+<p class="fb" aria-live="polite"></p>
+</div>
+<div class="quiz">
+<p><strong>2.</strong> After layer 2, a probe finds the subject's number at the last position with accuracy 0.94, and erasing the number direction there does not change agreement. What follows?</p>
+<div class="opts">
+<button type="button" id="q2a" data-ok="0" data-fb="No. The probe is right that the information is there. Present and used are different claims.">The probe is wrong, because the information is not used.</button>
+<button type="button" id="q2b" data-ok="0" data-fb="Too strong. Erasing it at the subject position destroys agreement. The model uses it, but reads it from somewhere else.">The model does not use the subject's number.</button>
+<button type="button" id="q2c" data-ok="1" data-fb="Correct. The claim is about one direction at one position and layer. The copy at the subject is the one that matters at this stage.">The number is decodable at that point, but the model does not depend on that copy of it.</button>
+</div>
+<p class="fb" aria-live="polite"></p>
+</div>
+</section>
+
+<section class="lsec" id="s28">
+<h2><span class="sn">2.8</span>Summary and further reading</h2>
+<div class="summary">
+<div class="yes"><h4>What this lesson showed</h4><p>The subject's number is linearly decodable at the subject from the embedding onwards, for nouns the probe never saw, and the model uses that direction: erasing it takes agreement to chance. At the last position the number is decodable two layers before the model depends on it.</p></div>
+<div class="no"><h4>What it did not show</h4><p>Which component moves the number from the subject to the verb (lesson 3), or that this direction is the only form in which number is stored. A probe's accuracy, on its own, showed none of the claims about use.</p></div>
+</div>
+<ul class="prose">
+<li>Hewitt and Liang (2019), <em>Designing and interpreting probes with control tasks</em>, EMNLP.</li>
+<li>Elazar, Ravfogel, Jacovi and Goldberg (2021), <em>Amnesic probing: behavioral explanation with amnesic counterfactuals</em>, TACL.</li>
+<li>Belinkov (2022), <em>Probing classifiers: promises, shortcomings, and advances</em>, Computational Linguistics.</li>
+<li>Tigges, Hollinsworth, Geiger and Nanda (2023), <em>Linear representations of sentiment in large language models</em>, arXiv.</li>
+</ul>
+<p class="note">Going further: the probing articles on <a href="https://learnmechinterp.com/topics/">Learn MI</a>, and the probing exercises in <a href="https://learn.arena.education">ARENA</a> chapter 1.</p>
+</section>
+<nav class="pager" aria-label="Lesson navigation"><a class="prev" href="lesson-1.html"><span>Previous</span>1 &#183; Reading a model&#x27;s prediction</a><a class="next" href="lesson-3.html"><span>Next</span>3 &#183; Activation patching</a></nav></div></main></div><script>(function () {
   document.addEventListener('click', function (e) {
     var j = e.target.closest('[data-jump]');
     if (j) { var t = document.getElementById(j.dataset.jump); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }

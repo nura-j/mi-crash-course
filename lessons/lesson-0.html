@@ -201,10 +201,435 @@ table.compare .ours { background: var(--navy-tint); }
 table.wide-l { min-width: 980px; }
 .home { max-width: 1040px; }
 .home .prose, .home .lede { max-width: 68ch; }
+.out.text { white-space: pre; overflow-x: auto; }
+.figure img { display: block; width: 100%; height: auto; background: #FFFFFF; }
+figure.figure { margin: 0; }
+.figure figcaption { font-family: var(--sans); font-size: 0.84rem; color: var(--muted); padding-top: 8px; }
 .check { list-style: none; padding-left: 0; }
 .check li { padding-left: 1.6em; position: relative; }
 .check li::before { content: ""; position: absolute; left: 0; top: 0.45em; width: 0.8em; height: 0.8em; border: 1.5px solid var(--teal); }
-</style></head><body><div class="topbar"><div class="topbar-in"><a class="brand" href="../index.html">MI Crash Course</a><div class="toplinks"><a href="../index.html#lessons">Lessons</a><a href="../syllabus.html">Syllabus</a><a href="../lessons/lesson-0.html">Start</a></div></div></div><div class="shell"><aside class="side" aria-label="Lessons"><nav><a href="../index.html"><span class="n">&#183;</span><span>Course home</span></a><a href="../syllabus.html"><span class="n">&#183;</span><span>Syllabus</span></a><div class="grp">Before you start</div><a href="lesson-0.html" aria-current="page"><span class="n">0</span><span>The transformer as interpretability sees it</span></a><div class="grp">Lessons</div><a href="lesson-1.html"><span class="n">1</span><span>Reading a model&#x27;s prediction</span></a><a href="lesson-2.html"><span class="n">2</span><span>Probing</span></a><a href="lesson-3.html"><span class="n">3</span><span>Activation patching</span></a><a href="lesson-4.html"><span class="n">4</span><span>Circuits, and how to evaluate them</span></a><a href="lesson-5.html"><span class="n">5</span><span>Sparse autoencoders</span></a><a href="lesson-6.html"><span class="n">6</span><span>Feature circuits and attribution graphs</span></a><a href="lesson-7.html"><span class="n">7</span><span>Steering</span></a><a href="lesson-8.html"><span class="n">8</span><span>Mechanisms over training</span></a><div class="grp">After the lessons</div><a href="lesson-9.html"><span class="n">9</span><span>Tricks and tips</span></a></nav></aside><main><div class="view"><section class="lesson-top"><div class="eyebrow">Lesson 0 &#183; needs none</div><h1>The transformer as interpretability sees it</h1><p class="lede">The parts of a transformer you will intervene on, and how to read and edit them with hooks.</p><div class="facts"><span><strong>30 min reading &#183; 20 min code</strong></span><span>Reading and code; no video</span><span class="chip status">Outline &#183; full lesson in production</span></div><div class="actions"><span class="btn off" aria-disabled="true">Open in Colab (at launch)</span></div></section><section><h2>In this lesson</h2><ol class="outline-list prose"><li>0.1 Tokens in, logits out: embedding and unembedding <span class="min">&#183; 4 min</span></li><li>0.2 The residual stream: a shared channel every component reads from and writes to <span class="min">&#183; 8 min</span></li><li>0.3 Attention heads: where to look (QK) and what to move (OV) <span class="min">&#183; 8 min</span></li><li>0.4 MLPs: reading from and writing to each position <span class="min">&#183; 4 min</span></li><li>0.5 Hooks: caching an activation, and replacing one <span class="min">&#183; 6 min</span></li></ol></section><section><h2>What you will run</h2><div class="stack-sm prose"><p class="case anchor"><span class="chip anchor">Main example</span> Run Pythia-70M on The key to the cabinets is, look inside the activation cache, and remove one attention head to see the prediction move.</p><p class="case contrast"><span class="chip contrast">Second case</span> A previous-token head in GPT-2 small: the simplest attention pattern there is, and the same code working on a second model.</p></div><div class="breakit"><h3>Break it</h3><p>Self-check: predict three activation shapes, then write a hook that removes a given head and report what changes.</p></div></section><section><h2>Further reading</h2><ul class="prose"><li>Vaswani et al. (2017), Attention is all you need, NeurIPS.</li><li>Elhage et al. (2021), A mathematical framework for transformer circuits, Transformer Circuits Thread.</li><li>Biderman et al. (2023), Pythia: a suite for analyzing large language models across training and scaling, ICML.</li></ul></section><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="../index.html"><span>Back</span>Course home</a><a class="next" href="lesson-1.html"><span>Next</span>1 &#183; Reading a model&#x27;s prediction</a></nav></div></main></div><script>(function () {
+</style></head><body><div class="topbar"><div class="topbar-in"><a class="brand" href="../index.html">MI Crash Course</a><div class="toplinks"><a href="../index.html#lessons">Lessons</a><a href="../syllabus.html">Syllabus</a><a href="../lessons/lesson-0.html">Start</a></div></div></div><div class="shell"><aside class="side" aria-label="Lessons"><nav><a href="../index.html"><span class="n">&#183;</span><span>Course home</span></a><a href="../syllabus.html"><span class="n">&#183;</span><span>Syllabus</span></a><div class="grp">Before you start</div><a href="lesson-0.html" aria-current="page"><span class="n">0</span><span>The transformer as interpretability sees it</span></a><div class="grp">Lessons</div><a href="lesson-1.html"><span class="n">1</span><span>Reading a model&#x27;s prediction</span></a><a href="lesson-2.html"><span class="n">2</span><span>Probing</span></a><a href="lesson-3.html"><span class="n">3</span><span>Activation patching</span></a><a href="lesson-4.html"><span class="n">4</span><span>Circuits, and how to evaluate them</span></a><a href="lesson-5.html"><span class="n">5</span><span>Sparse autoencoders</span></a><a href="lesson-6.html"><span class="n">6</span><span>Feature circuits and attribution graphs</span></a><a href="lesson-7.html"><span class="n">7</span><span>Steering</span></a><a href="lesson-8.html"><span class="n">8</span><span>Mechanisms over training</span></a><div class="grp">After the lessons</div><a href="lesson-9.html"><span class="n">9</span><span>Tricks and tips</span></a></nav></aside><main><div class="view"><section class="lesson-top">
+<div class="eyebrow">Lesson 0 &#183; needs Python, basic PyTorch, linear algebra</div>
+<h1>The transformer as interpretability sees it</h1>
+<p class="lede">Every method in this course reads or edits numbers inside a transformer. This primer names the places where those numbers live. By the end you will have loaded Pythia-70M, looked inside it, and switched off one attention head to see a prediction change. That is the first experiment of the course, done before any method has a name.</p>
+<div class="facts"><span><strong>30 min</strong> reading</span><span>No video</span><span><strong>20 min</strong> notebook</span><span>Laptop CPU</span></div>
+<div class="actions"><a class="btn primary" href="https://colab.research.google.com/github/nura-j/mi-crash-course/blob/main/notebooks/00_setup_and_hooks.ipynb">Open in Colab</a><a class="btn secondary" href="../notebooks/00_setup_and_hooks.ipynb" download>Download notebook</a></div>
+<div class="otp" aria-label="On this page">
+<button type="button" data-jump="s01">0.1 Can you skip this page?</button>
+<button type="button" data-jump="s02">0.2 Tokens in, logits out</button>
+<button type="button" data-jump="s03">0.3 The residual stream: a shared channel</button>
+<button type="button" data-jump="s04">0.4 Attention heads: where to look and what to move</button>
+<button type="button" data-jump="s05">0.5 MLPs: one position at a time</button>
+<button type="button" data-jump="s06">0.6 Hooks: caching an activation, and replacing one</button>
+<button type="button" data-jump="s07">0.7 The dataset and the metric of this course</button>
+<button type="button" data-jump="s08">0.8 Break it</button>
+<button type="button" data-jump="s09">0.9 Check your understanding</button>
+<button type="button" data-jump="s010">0.10 Summary and further reading</button>
+</div>
+</section>
+
+<section class="lsec" id="s01">
+<h2><span class="sn">0.1</span>Can you skip this page?</h2>
+<p class="prose">Try these ten questions. If you get nine or more right without guessing, run the first cells of the notebook to set things up and go to lesson 1. If not, the feedback tells you which section to read.</p>
+<div class="quiz">
+<p><strong>1.</strong> A model has a vocabulary of 50,000 tokens. You give it a sentence of 6 tokens. How many logits does it return?</p>
+<div class="opts">
+<button type="button" id="q1a" data-ok="0" data-fb="That would be one prediction. A language model makes one for every position. See 0.2.">50,000</button>
+<button type="button" id="q1b" data-ok="1" data-fb="Correct. One score per vocabulary entry, at each of the 6 positions.">6 &#215; 50,000</button>
+<button type="button" id="q1c" data-ok="0" data-fb="These would be token ids. The logits are scores over the whole vocabulary. See 0.2.">6</button>
+</div>
+<p class="fb" aria-live="polite"></p>
+</div>
+<div class="quiz">
+<p><strong>2.</strong> How do you turn logits into probabilities?</p>
+<div class="opts">
+<button type="button" id="q2a" data-ok="1" data-fb="Correct. It makes the scores positive and lets them sum to 1.">With a softmax over the vocabulary</button>
+<button type="button" id="q2b" data-ok="0" data-fb="Logits can be negative, and the result would not sum to 1. See 0.2.">By dividing by the largest logit</button>
+<button type="button" id="q2c" data-ok="0" data-fb="The layer norm comes before the unembedding and does something else. See 0.2.">With a layer norm</button>
+</div>
+<p class="fb" aria-live="polite"></p>
+</div>
+<div class="quiz">
+<p><strong>3.</strong> Which statement about " is" (with a space) and "is" (without) holds for most tokenisers?</p>
+<div class="opts">
+<button type="button" id="q3a" data-ok="0" data-fb="They are not. This is the most common beginner&#x27;s mistake in this field. See 0.2.">They are the same token.</button>
+<button type="button" id="q3b" data-ok="1" data-fb="Correct. A word in running text usually carries its leading space.">They are different tokens.</button>
+<button type="button" id="q3c" data-ok="0" data-fb="Usually not. It is attached to the word that follows. See 0.2.">The space is a separate token.</button>
+</div>
+<p class="fb" aria-live="polite"></p>
+</div>
+<div class="quiz">
+<p><strong>4.</strong> What does a transformer layer do to the residual stream?</p>
+<div class="opts">
+<button type="button" id="q4a" data-ok="0" data-fb="No. Each component adds to what is already there. See 0.3.">It replaces it with a new vector.</button>
+<button type="button" id="q4b" data-ok="1" data-fb="Correct. That is why the final vector is a sum of contributions.">It adds the outputs of its attention heads and its MLP to it.</button>
+<button type="button" id="q4c" data-ok="0" data-fb="The width stays the same from the first layer to the last. See 0.3.">It shortens it.</button>
+</div>
+<p class="fb" aria-live="polite"></p>
+</div>
+<div class="quiz">
+<p><strong>5.</strong> In a language model like Pythia, what can the last position attend to?</p>
+<div class="opts">
+<button type="button" id="q5a" data-ok="1" data-fb="Correct. Attention is masked so that no position sees later ones.">Itself and all earlier positions</button>
+<button type="button" id="q5b" data-ok="0" data-fb="Later positions are masked. See 0.4.">All positions, including later ones</button>
+<button type="button" id="q5c" data-ok="0" data-fb="Some heads learn that, but the architecture allows all earlier positions. See 0.4.">Only the position just before it</button>
+</div>
+<p class="fb" aria-live="polite"></p>
+</div>
+<div class="quiz">
+<p><strong>6.</strong> Which part of an attention head decides <em>where</em> it looks?</p>
+<div class="opts">
+<button type="button" id="q6a" data-ok="1" data-fb="Correct. Their dot products give the attention pattern.">The queries and keys</button>
+<button type="button" id="q6b" data-ok="0" data-fb="Values decide what is moved, once the pattern is fixed. See 0.4.">The values</button>
+<button type="button" id="q6c" data-ok="0" data-fb="It writes the result into the residual stream. See 0.4.">The output matrix</button>
+</div>
+<p class="fb" aria-live="polite"></p>
+</div>
+<div class="quiz">
+<p><strong>7.</strong> The attention pattern of one layer has shape [batch, head, 6, 6]. What do the last two dimensions mean?</p>
+<div class="opts">
+<button type="button" id="q7a" data-ok="0" data-fb="One pattern belongs to one layer. See 0.4.">Layer and position</button>
+<button type="button" id="q7b" data-ok="1" data-fb="Correct. Each row sums to 1.">Query position (looking from) and key position (looking at)</button>
+<button type="button" id="q7c" data-ok="0" data-fb="The hidden size does not appear in the pattern. See 0.4.">Position and hidden size</button>
+</div>
+<p class="fb" aria-live="polite"></p>
+</div>
+<div class="quiz">
+<p><strong>8.</strong> How does an MLP layer pass information from one token position to another?</p>
+<div class="opts">
+<button type="button" id="q8a" data-ok="0" data-fb="No. See 0.5.">By multiplying neighbouring positions</button>
+<button type="button" id="q8b" data-ok="0" data-fb="The neurons see one position at a time. See 0.5.">Through its hidden neurons</button>
+<button type="button" id="q8c" data-ok="1" data-fb="Correct. An MLP works on each position separately. Only attention moves information between positions.">It does not</button>
+</div>
+<p class="fb" aria-live="polite"></p>
+</div>
+<div class="quiz">
+<p><strong>9.</strong> What is a hook?</p>
+<div class="opts">
+<button type="button" id="q9a" data-ok="1" data-fb="Correct.">A function that runs when the model computes a given activation, and can read or change it</button>
+<button type="button" id="q9b" data-ok="0" data-fb="Hooks do not add parameters. See 0.6.">A way to add new layers during training</button>
+<button type="button" id="q9c" data-ok="0" data-fb="That is a checkpoint. See 0.6.">A saved copy of the weights</button>
+</div>
+<p class="fb" aria-live="polite"></p>
+</div>
+<div class="quiz">
+<p><strong>10.</strong> You set an activation to zero in a hook and run the model. What has changed afterwards?</p>
+<div class="opts">
+<button type="button" id="q10a" data-ok="0" data-fb="Hooks change activations for the run they are attached to, not weights. See 0.6.">The weights of the model</button>
+<button type="button" id="q10b" data-ok="1" data-fb="Correct. Every activation computed after the edited one can differ, but the model itself is unchanged.">Only the results of that run</button>
+<button type="button" id="q10c" data-ok="0" data-fb="Hooks can replace activations. The whole course depends on it. See 0.6.">Nothing, because hooks are read-only</button>
+</div>
+<p class="fb" aria-live="polite"></p>
+</div>
+</section>
+
+<section class="lsec" id="s02">
+<h2><span class="sn">0.2</span>Tokens in, logits out</h2>
+<p class="prose">We use Pythia-70M (the deduplicated version), a small open language model by EleutherAI (Biderman et al. 2023). It has 6 layers, 8 attention heads per layer, and vectors of 512 numbers. That is small enough for a laptop and large enough to do grammar. The course loads it through TransformerLens, a library that gives every internal activation a name.</p>
+<pre class="code"><span class="k">import</span> torch
+<span class="k">import</span> matplotlib.pyplot <span class="k">as</span> plt
+
+<span class="k">import</span> agreement <span class="k">as</span> ag  <span class="c"># the course's dataset and metric</span>
+<span class="k">import</span> plots  <span class="c"># shared figure style</span>
+<span class="k">from</span> grading <span class="k">import</span> check
+
+torch.set_grad_enabled(False)  <span class="c"># we only read and edit activations here, no training</span>
+model = ag.load_model()  <span class="c"># Pythia-70M (deduped)</span>
+print(model.cfg.n_layers, <span class="s">"layers,"</span>, model.cfg.n_heads, <span class="s">"heads per layer, d_model ="</span>, model.cfg.d_model)</pre>
+<div class="out text">6 layers, 8 heads per layer, d_model = 512</div>
+<p class="prose"><code>agreement.py</code> is a small module written for this course. It loads models and holds the dataset and the metric that every later lesson uses. You meet it properly in section 0.7.</p>
+<p class="prose">A language model reads <strong>tokens</strong>, not words. The tokeniser splits text into entries of a fixed vocabulary and gives each one a number.</p>
+<pre class="code">prompt = <span class="s">"The key to the cabinets"</span>
+tokens = model.to_tokens(prompt)  <span class="c"># [batch, position]</span>
+print(model.to_str_tokens(prompt))
+
+logits = model(tokens)  <span class="c"># [batch, position, vocabulary]</span>
+print(tokens.shape, logits.shape)</pre>
+<div class="out text">['&lt;|endoftext|&gt;', 'The', ' key', ' to', ' the', ' cabinets']
+torch.Size([1, 6]) torch.Size([1, 6, 50304])</div>
+<p class="prose">Three details matter for the whole course.</p>
+<ul class="prose">
+<li><strong>The extra first token.</strong> The model expects a marker for the beginning of a text, printed as <code>&lt;|endoftext|&gt;</code>. So <em>The</em> is at position 1 and <em>key</em> at position 2.</li>
+<li><strong>The leading spaces.</strong> <code>" key"</code> and <code>"key"</code> are different tokens.</li>
+<li><strong>The output shape.</strong> For 6 tokens we get 6 predictions. Each is a list of 50,304 <strong>logits</strong>, one score per vocabulary entry. The prediction at position <em>i</em> is about the token at position <em>i</em> + 1.</li>
+</ul>
+<figure class="figure" role="img" aria-label="A sentence is split into tokens, each token becomes a vector of 512 numbers, six layers update the vectors, and the unembedding turns each final vector into logits over the vocabulary.">
+<svg viewBox="0 0 720 210" xmlns="http://www.w3.org/2000/svg">
+<style>.fg-l{font:500 13px var(--sans);fill:var(--fg)}.fg-t{font:13px var(--mono);fill:var(--fg)}.fg-s{font:12px var(--sans);fill:var(--muted)}.fg-b{fill:var(--bg);stroke:var(--line);stroke-width:1.2}.fg-h{fill:var(--navy-tint);stroke:var(--navy);stroke-width:1.8}.fg-o{fill:var(--orange-tint);stroke:var(--orange-mark);stroke-width:1.8}.fg-ln{stroke:var(--muted);stroke-width:1.4;fill:none}.fg-n{stroke:var(--navy);stroke-width:2;fill:none}.fg-a{fill:var(--navy)}.fg-m{fill:var(--muted)}</style>
+<text class="fg-l" x="12" y="24">Tokens</text><text class="fg-l" x="176" y="24">Vectors</text><text class="fg-l" x="330" y="24">Six layers</text><text class="fg-l" x="548" y="24">Logits</text>
+<rect class="fg-b" x="12" y="38" width="100" height="28"/><text class="fg-t" x="22" y="57">The</text>
+<rect class="fg-b" x="12" y="74" width="100" height="28"/><text class="fg-t" x="22" y="93">&#183;key</text>
+<rect class="fg-b" x="12" y="110" width="100" height="28"/><text class="fg-t" x="22" y="129">&#183;to &#183;the</text>
+<rect class="fg-b" x="12" y="146" width="100" height="28"/><text class="fg-t" x="22" y="165">&#183;cabinets</text>
+<path class="fg-ln" d="M112 52H176M112 88H176M112 124H176M112 160H176"/>
+<rect class="fg-h" x="176" y="42" width="90" height="20"/><rect class="fg-h" x="176" y="78" width="90" height="20"/><rect class="fg-h" x="176" y="114" width="90" height="20"/><rect class="fg-h" x="176" y="150" width="90" height="20"/>
+<path class="fg-ln" d="M266 52H330M266 88H330M266 124H330M266 160H330"/>
+<rect class="fg-b" x="330" y="38" width="150" height="136"/><text class="fg-l" x="352" y="98">attention + MLP</text><text class="fg-s" x="380" y="118">six times</text>
+<path class="fg-ln" d="M480 52H548M480 88H548M480 124H548M480 160H548"/>
+<rect class="fg-b" x="548" y="42" width="160" height="20"/><rect class="fg-b" x="548" y="78" width="160" height="20"/><rect class="fg-b" x="548" y="114" width="160" height="20"/><rect class="fg-o" x="548" y="148" width="160" height="24"/><text class="fg-t" x="556" y="165">&#183;is 0.53 &#183;was 0.04</text>
+<text class="fg-s" x="118" y="194">embedding</text><text class="fg-s" x="484" y="194">unembedding</text>
+</svg>
+<figcaption>Figure 1. The outline of the model. The dots stand for leading spaces. We mostly study the prediction at the last position.</figcaption>
+</figure>
+<p class="prose">The two ends of the model are simple. The <strong>embedding</strong> matrix has one row of 512 numbers for each token, so the first step is a table look-up. The <strong>unembedding</strong> matrix does the reverse: it takes the final vector at a position and computes its dot product with one direction per token. Tokens whose direction points the same way as the vector get high logits. A softmax turns logits into probabilities.</p>
+<pre class="code">probs = logits[0, -1].softmax(dim=-1)  <span class="c"># prediction for the word after "cabinets"</span>
+<span class="k">for</span> p, i <span class="k">in</span> zip(*probs.topk(5)):
+    print(<span class="s">f"{model.to_string(i)!r:10} {p:.3f}"</span>)
+
+is_id, are_id = model.to_single_token(<span class="s">" is"</span>), model.to_single_token(<span class="s">" are"</span>)
+print(<span class="s">"logit of ' is' minus logit of ' are':"</span>, round((logits[0, -1, is_id] - logits[0, -1, are_id]).item(), 2))</pre>
+<div class="out text">' is'      0.534
+' was'     0.044
+' are'     0.043
+','        0.034
+' and'     0.031
+logit of ' is' minus logit of ' are': 2.52</div>
+<p class="prose">After <em>The key to the cabinets</em> the model's first choice is <em>is</em>, which agrees with the subject <em>key</em> and not with the nearer noun <em>cabinets</em>. The last line is the number we follow through the course: the logit of <em>is</em> minus the logit of <em>are</em>. It is positive, so the model prefers the correct verb.</p>
+<div class="tip"><h4>Logits, not probabilities</h4><p>Logits can be any number, and only differences between them matter: adding 10 to all of them leaves the probabilities unchanged. The difference between two logits is the logarithm of the ratio of their probabilities. Lesson 1 explains why this difference makes a better measure than the probability of <em>is</em>.</p></div>
+</section>
+
+<section class="lsec" id="s03">
+<h2><span class="sn">0.3</span>The residual stream: a shared channel</h2>
+<p class="prose">Between the embedding and the unembedding, each position carries one vector of 512 numbers. This vector is called the <strong>residual stream</strong>, and it is the most useful idea on this page.</p>
+<p class="prose">The name comes from residual connections. A layer does not <em>replace</em> the vector at a position. Each of its components <em>reads</em> the vector, computes something, and <em>adds</em> its result back. So the stream works like a shared channel. Early components write to it, later components read what was written, and nothing is removed unless a component writes the exact opposite.</p>
+<figure class="figure" role="img" aria-label="The residual stream as a horizontal line. The embedding writes to it, then in each layer the attention heads and the MLP read from the line and add their outputs back to it, and the unembedding reads the final sum.">
+<svg viewBox="0 0 720 230" xmlns="http://www.w3.org/2000/svg">
+<path class="fg-n" d="M96 150H620"/><polygon class="fg-a" points="618,144 632,150 618,156"/>
+<rect class="fg-b" x="12" y="134" width="84" height="32"/><text class="fg-l" x="22" y="154">embedding</text>
+<rect class="fg-b" x="632" y="134" width="80" height="32"/><text class="fg-l" x="640" y="154">unembed</text>
+<rect class="fg-h" x="140" y="44" width="96" height="36"/><text class="fg-l" x="160" y="66">8 heads</text>
+<rect class="fg-o" x="250" y="44" width="70" height="36"/><text class="fg-l" x="272" y="66">MLP</text>
+<text class="fg-s" x="206" y="30">layer 0</text>
+<rect class="fg-h" x="390" y="44" width="96" height="36"/><text class="fg-l" x="410" y="66">8 heads</text>
+<rect class="fg-o" x="500" y="44" width="70" height="36"/><text class="fg-l" x="522" y="66">MLP</text>
+<text class="fg-s" x="456" y="30">layer 1</text>
+<path class="fg-ln" d="M124 150V104H188V84M188 104H285V84"/><polygon class="fg-m" points="184,88 192,88 188,80"/><polygon class="fg-m" points="281,88 289,88 285,80"/>
+<path class="fg-ln" d="M220 80V142M306 80V142"/><polygon class="fg-m" points="216,140 224,140 220,149"/><polygon class="fg-m" points="302,140 310,140 306,149"/>
+<path class="fg-ln" d="M374 150V104H438V84M438 104H535V84"/><polygon class="fg-m" points="434,88 442,88 438,80"/><polygon class="fg-m" points="531,88 539,88 535,80"/>
+<path class="fg-ln" d="M470 80V142M556 80V142"/><polygon class="fg-m" points="466,140 474,140 470,149"/><polygon class="fg-m" points="552,140 560,140 556,149"/>
+<text class="fg-s" x="88" y="122">read</text><text class="fg-s" x="226" y="124">add</text><text class="fg-s" x="312" y="124">add</text>
+<text class="fg-l" x="230" y="186">residual stream: 512 numbers per position</text><text class="fg-s" x="238" y="206">every component reads it and adds to it</text>
+</svg>
+<figcaption>Figure 2. The residual stream at one position, with two of the six layers. In Pythia, the heads and the MLP of a layer read the same input, side by side. In GPT-2 the MLP reads after the heads have written.</figcaption>
+</figure>
+<p class="prose">You can look at any of this. <code>run_with_cache</code> runs the model and stores every activation by name.</p>
+<pre class="code">logits, cache = model.run_with_cache(tokens)
+<span class="k">for</span> name <span class="k">in</span> [<span class="s">"hook_embed"</span>, <span class="s">"blocks.0.hook_resid_pre"</span>, <span class="s">"blocks.5.attn.hook_pattern"</span>,
+             <span class="s">"blocks.5.attn.hook_z"</span>, <span class="s">"blocks.5.hook_mlp_out"</span>]:
+    print(<span class="s">f"{name:28}"</span>, tuple(cache[name].shape))</pre>
+<div class="out text">hook_embed                   (1, 6, 512)
+blocks.0.hook_resid_pre      (1, 6, 512)
+blocks.5.attn.hook_pattern   (1, 8, 6, 6)
+blocks.5.attn.hook_z         (1, 6, 8, 64)
+blocks.5.hook_mlp_out        (1, 6, 512)</div>
+<p class="prose">The names follow a pattern, and you will type them often.</p>
+<div class="scroll"><table class="pair">
+<thead><tr><th>Name</th><th>What it is</th><th>Shape</th></tr></thead>
+<tbody>
+<tr><td><code>blocks.0.hook_resid_pre</code></td><td>Residual stream before layer 0 (also <code>resid_post</code>, after it)</td><td>[batch, position, 512]</td></tr>
+<tr><td><code>blocks.5.attn.hook_pattern</code></td><td>Attention patterns of layer 5</td><td>[batch, head, looking from, looking at]</td></tr>
+<tr><td><code>blocks.5.attn.hook_z</code></td><td>Output of each head, before it is written to the stream</td><td>[batch, position, head, 64]</td></tr>
+<tr><td><code>blocks.5.hook_mlp_out</code></td><td>What the MLP of layer 5 adds to the stream</td><td>[batch, position, 512]</td></tr>
+</tbody></table></div>
+<p class="prose">Because components only add, the final stream must be the embedding plus every output. Check it:</p>
+<pre class="code">total = cache[<span class="s">"hook_embed"</span>].clone()
+<span class="k">for</span> layer <span class="k">in</span> range(model.cfg.n_layers):
+    total += cache[<span class="s">"attn_out"</span>, layer] + cache[<span class="s">"mlp_out"</span>, layer]
+
+print(<span class="s">"largest difference:"</span>, (total - cache[<span class="s">"resid_post"</span>, 5]).abs().max().item())</pre>
+<div class="out text">largest difference: 1.430511474609375e-06</div>
+<p class="prose">The difference is rounding error. This one fact makes much of the course possible. If the final vector is a sum, you can ask how much each term contributed (lesson 1). If information travels in the stream, you can read it there with a probe (lesson 2), copy it from another run (lesson 3), or add to it (lesson 7).</p>
+<p class="prose">One caution: a vector of 512 numbers has no labels. That number 17 is large means nothing by itself. What matters is directions, combinations of all 512 numbers, and finding out which directions matter is a large part of interpretability.</p>
+</section>
+
+<section class="lsec" id="s04">
+<h2><span class="sn">0.4</span>Attention heads: where to look and what to move</h2>
+<p class="prose">Attention is the only place where information moves from one position to another. When the model has to know at <em>cabinets</em> that the subject was <em>key</em>, some attention head has to carry that over.</p>
+<p class="prose">Each head does two separate things (Elhage et al. 2021).</p>
+<p class="prose"><strong>Where to look: the QK circuit.</strong> At every position the head computes a <strong>query</strong>, roughly "what am I looking for?", and a <strong>key</strong>, "what do I have to offer?". Both are linear functions of the residual stream. The dot product of a query with a key says how well they match, and a softmax over all earlier positions turns the matches into weights that sum to 1. These weights are the <strong>attention pattern</strong>.</p>
+<p class="prose"><strong>What to move: the OV circuit.</strong> At every position the head also computes a <strong>value</strong>, 64 numbers read off the residual stream there. The weighted average of the values goes through an output matrix and is added to the stream at the position that was looking.</p>
+<figure class="figure" role="img" aria-label="One attention head at the last position. The query from cabinets is compared with the keys of all earlier tokens, giving most weight to key. The value at key is then moved through the output matrix into the residual stream at cabinets.">
+<svg viewBox="0 0 720 270" xmlns="http://www.w3.org/2000/svg">
+<rect class="fg-b" x="20" y="118" width="80" height="32"/><text class="fg-t" x="44" y="139">The</text>
+<rect class="fg-o" x="150" y="118" width="80" height="32"/><text class="fg-t" x="170" y="139">&#183;key</text>
+<rect class="fg-b" x="280" y="118" width="80" height="32"/><text class="fg-t" x="304" y="139">&#183;to</text>
+<rect class="fg-b" x="410" y="118" width="80" height="32"/><text class="fg-t" x="430" y="139">&#183;the</text>
+<rect class="fg-h" x="570" y="118" width="120" height="32"/><text class="fg-t" x="590" y="139">&#183;cabinets</text>
+<path class="fg-n" d="M630 118C600 42 240 34 194 112"/><polygon class="fg-a" points="188,106 200,108 192,118"/>
+<text class="fg-l" x="350" y="16">QK: where to look</text><text class="fg-s" x="312" y="34">query of &#183;cabinets matches key of &#183;key</text>
+<path d="M190 150C230 236 570 240 626 158" stroke="var(--orange-mark)" stroke-width="2.4" fill="none"/><polygon points="620,164 634,162 628,151" fill="var(--orange-mark)"/>
+<text class="fg-l" x="330" y="240">OV: what to move</text><text class="fg-s" x="272" y="260">value at &#183;key, through the output matrix, added here</text>
+<text class="fg-s" x="50" y="106">0.00</text><text class="fg-s" x="160" y="106">1.00</text><text class="fg-s" x="310" y="106">0.00</text><text class="fg-s" x="440" y="106">0.00</text><text class="fg-s" x="652" y="106">0.00</text>
+</svg>
+<figcaption>Figure 3. One head, seen from the last position. The numbers are the attention weights of head 5.5 that you measure below.</figcaption>
+</figure>
+<p class="prose">The two halves are independent. A head can look at the right place and move something useless, or the other way round. A plot of the attention pattern shows you the QK half only.</p>
+<p class="prose">Look at a head that turns out to matter. We write <strong>head 5.5</strong> for layer 5, head 5, counting from 0.</p>
+<pre class="code">layer, head = 5, 5
+pattern = cache[<span class="s">"pattern"</span>, layer][0, head]  <span class="c"># [query position, key position]</span>
+words = model.to_str_tokens(prompt)
+<span class="k">for</span> word, weight <span class="k">in</span> zip(words, pattern[-1]):  <span class="c"># last row: what the final position looks at</span>
+    print(<span class="s">f"{word:14} {weight:.2f}"</span>)</pre>
+<div class="out text">&lt;|endoftext|&gt;  0.00
+The            0.00
+ key           1.00
+ to            0.00
+ the           0.00
+ cabinets      0.00</div>
+<figure class="figure"><img src="figures/lesson0_attention_figure.png" alt="Attention pattern of head 5.5 on The key to the cabinets. The bottom row, looking from cabinets, puts weight 1.00 on key."><figcaption>Each row shows where one position looks. The bottom row is the last position, where the verb is predicted.</figcaption></figure>
+<p class="prose">From the last position, head 5.5 looks at <em>key</em>, the subject, and ignores <em>cabinets</em> and everything else. For a model that has to pick between <em>is</em> and <em>are</em>, that is the right place to look.</p>
+<p class="prose">You can rebuild the head's output from its two halves, which shows that nothing else is involved:</p>
+<pre class="code"><span class="c"># Rebuild the head's output at the last position from its two halves.</span>
+resid = cache[<span class="s">"resid_pre"</span>, layer][0]
+x = model.blocks[layer].ln1(resid[None])[0]  <span class="c"># what the head reads: [position, d_model]</span>
+moved = x @ model.W_V[layer, head] @ model.W_O[layer, head]  <span class="c"># OV: what each position would send</span>
+rebuilt = pattern[-1] @ moved  <span class="c"># QK: how much of each is taken</span>
+
+actual = cache[<span class="s">"z"</span>, layer][0, -1, head] @ model.W_O[layer, head]
+print(<span class="s">"largest difference:"</span>, (rebuilt - actual).abs().max().item())</pre>
+<div class="out text">largest difference: 1.4901161193847656e-07</div>
+<div class="tip"><h4>An attention pattern is not an explanation</h4><p>It is tempting to conclude that head 5.5 "does agreement". So far you know where it looks. You do not know what it moves, whether later parts use it, or whether another head does the same job. The rest of this page takes the first step, and lessons 1 to 4 take the others.</p></div>
+</section>
+
+<section class="lsec" id="s05">
+<h2><span class="sn">0.5</span>MLPs: one position at a time</h2>
+<p class="prose">The other half of each layer is an <strong>MLP</strong>, a small two-layer network. It reads the residual stream at one position, expands it to 2,048 hidden values called <strong>neurons</strong>, applies a non-linear function, and writes 512 numbers back to the same position.</p>
+<p class="prose">Two properties matter for this course.</p>
+<ul class="prose">
+<li><strong>It works on each position separately.</strong> An MLP can turn "the token is <em>keys</em>" into "this is a plural noun", but it cannot tell the last position about it. Only attention can.</li>
+<li><strong>It is not linear.</strong> The effect of changing its input depends on what the input was. This is why simple approximations fail most often at MLPs, as you will see in lesson 4.</li>
+</ul>
+<p class="prose">A useful first picture, though only a picture: attention moves information between positions, and MLPs process it where it is. In lesson 3 you will find both kinds of work in the agreement mechanism. The MLP of layer 0 processes the subject, and head 5.5 carries the result to the end of the sentence.</p>
+</section>
+
+<section class="lsec" id="s06">
+<h2><span class="sn">0.6</span>Hooks: caching an activation, and replacing one</h2>
+<p class="prose">Reading activations shows you what is there. To learn what <em>matters</em>, you have to change something and see what happens. The tool for this is a <strong>hook</strong>: a function that you attach to a named activation. When the model reaches that point, it hands the activation to your function and continues with whatever the function returns.</p>
+<figure class="figure" role="img" aria-label="Two runs of the model. In the first, a hook copies an activation into a cache and the run continues unchanged. In the second, a hook returns a changed activation and everything computed later can differ.">
+<svg viewBox="0 0 720 230" xmlns="http://www.w3.org/2000/svg">
+<text class="fg-l" x="12" y="52">Cache</text><text class="fg-s" x="12" y="70">read only</text>
+<path class="fg-ln" d="M110 56H640"/>
+<rect class="fg-b" x="130" y="40" width="70" height="32"/><rect class="fg-b" x="230" y="40" width="70" height="32"/><rect class="fg-h" x="330" y="40" width="70" height="32"/><rect class="fg-b" x="430" y="40" width="70" height="32"/><rect class="fg-b" x="530" y="40" width="70" height="32"/>
+<text class="fg-t" x="650" y="61">+2.52</text>
+<path class="fg-n" d="M365 72V98"/><polygon class="fg-a" points="359,96 371,96 365,106"/><rect class="fg-h" x="318" y="106" width="94" height="24"/><text class="fg-s" x="326" y="122">saved copy</text>
+<text class="fg-l" x="12" y="182">Replace</text><text class="fg-s" x="12" y="200">intervene</text>
+<path class="fg-ln" d="M110 186H640"/>
+<rect class="fg-b" x="130" y="170" width="70" height="32"/><rect class="fg-b" x="230" y="170" width="70" height="32"/><rect class="fg-o" x="330" y="170" width="70" height="32"/><text class="fg-t" x="344" y="191">z = 0</text><rect class="fg-o" x="430" y="170" width="70" height="32" stroke-dasharray="5 4"/><rect class="fg-o" x="530" y="170" width="70" height="32" stroke-dasharray="5 4"/>
+<text class="fg-t" x="650" y="191">+1.42</text><text class="fg-s" x="430" y="222">everything later can change</text>
+</svg>
+<figcaption>Figure 4. The two uses of a hook. The numbers on the right are <em>is</em> minus <em>are</em> for the experiment below.</figcaption>
+</figure>
+<p class="prose">The simplest intervention switches a head off, by setting its output to zero at every position. It is called <strong>zero ablation</strong>.</p>
+<pre class="code"><span class="k">from</span> functools <span class="k">import</span> partial
+
+<span class="k">def</span> zero_head(z, hook, head):  <span class="c"># z: [batch, position, head, d_head]</span>
+    z[:, :, head] = 0
+    <span class="k">return</span> z
+
+<span class="k">def</span> ablate_head(model, tokens, layer, head):
+    hook = (<span class="s">f"blocks.{layer}.attn.hook_z"</span>, partial(zero_head, head=head))
+    <span class="k">return</span> model.run_with_hooks(tokens, fwd_hooks=[hook])
+
+before = logits[0, -1, is_id] - logits[0, -1, are_id]
+ablated = ablate_head(model, tokens, layer=5, head=5)
+after = ablated[0, -1, is_id] - ablated[0, -1, are_id]
+print(<span class="s">f"is minus are: {before:.2f} before, {after:.2f} after zeroing head 5.5"</span>)</pre>
+<div class="out text">is minus are: 2.52 before, 1.42 after zeroing head 5.5</div>
+<p class="prose">Without head 5.5, the preference for <em>is</em> falls from 2.52 to 1.42. The head contributes to the right answer, and the model still gets the sentence right without it. This is the first causal result of the course: you changed one thing inside the model and measured the effect on its behaviour.</p>
+<p class="prose">Three practical points. A hook function receives the activation and a <code>hook</code> object, whose <code>hook.name</code> tells you where you are. <code>partial</code> fixes the extra argument <code>head</code>, because TransformerLens calls the function with only those two. And hooks passed to <code>run_with_hooks</code> are removed afterwards, so the model is unchanged for the next run.</p>
+<div class="tip contrast"><h4><span class="chip contrast">Second case</span> The same code on another model</h4><p>A <strong>previous-token head</strong> always looks one position back, whatever the text is about. It is the simplest pattern a head can learn, and a building block for more complex behaviour (lesson 8). GPT-2 small has one, and the names and hooks from this page work there without change.</p>
+<div class="out text">head 4.11: average attention to the previous token 1.00
+head 2.2: average attention to the previous token 0.57
+head 3.2: average attention to the previous token 0.40</div>
+<figure class="figure"><img src="figures/lesson0_gpt2_figure.png" alt="Attention pattern of GPT-2 small head 4.11 on the first twelve tokens of a text. All weight lies one step below the diagonal."><figcaption>Head 4.11 of GPT-2 small on ordinary text. Every position looks at the one just before it.</figcaption></figure>
+<div class="out text">loss on the text: 3.438 before, 3.452 after zeroing head 4.11</div>
+<p>Switching it off raises the loss on this text only slightly, from 3.438 to 3.452. A perfectly regular pattern does not have to mean a large effect.</p></div>
+</section>
+
+<section class="lsec" id="s07">
+<h2><span class="sn">0.7</span>The dataset and the metric of this course</h2>
+<p class="prose">One sentence proves little. The module <code>agreement.py</code> builds as many sentence pairs as you need, in four constructions, and scores them all with the same metric: the logit of the correct verb minus the logit of the wrong one.</p>
+<pre class="code">pairs = ag.make_pairs(<span class="s">"pp"</span>, n=4)
+<span class="k">for</span> p <span class="k">in</span> pairs:
+    print(<span class="s">f"{p.clean:38} good={p.good!r:7} corrupted: {p.corrupt}"</span>)</pre>
+<div class="out text">The ball with the cars                 good=' is'   corrupted: The balls with the car
+The visitors with the phone            good=' are'  corrupted: The visitor with the phones
+The floor behind the planets           good=' is'   corrupted: The floors behind the planet
+The books near the film                good=' are'  corrupted: The book near the films</div>
+<p class="prose">Each item has a clean sentence and a <strong>corrupted</strong> one in which the nouns change number, so the correct verb changes too. Every noun is a single token in both forms, so the two sentences line up position by position. Lesson 3 depends on that.</p>
+<pre class="code"><span class="k">for</span> template <span class="k">in</span> ag.TEMPLATES:
+    result = ag.evaluate(model, ag.make_pairs(template, n=200))
+    print(<span class="s">f"{template:10} accuracy {result['accuracy']:.3f}   mean logit difference {result['logit_diff']:.2f}"</span>)</pre>
+<div class="out text">simple     accuracy 1.000   mean logit difference 5.12
+pp         accuracy 0.980   mean logit difference 2.54
+across_rc  accuracy 0.950   mean logit difference 2.22
+within_rc  accuracy 0.995   mean logit difference 2.58</div>
+<p class="prose">Before you ask <em>how</em> a model does something, check <em>that</em> it does it. Pythia-70M gets between 95% and 100% of these sentences right. The hardest construction is <code>across_rc</code>, where a relative clause separates subject and verb (<em>The author that the guards like</em>).</p>
+</section>
+
+<section class="lsec" id="s08">
+<h2><span class="sn">0.8</span>Break it</h2>
+<div class="breakit"><h3>Does your first result survive more sentences?</h3><ol>
+<li>Section 0.6 zeroed head 5.5 on one sentence. The model still preferred the right verb. Predict: is that true in general?</li>
+<li>Repeat the ablation on 200 sentences of three constructions.</li>
+<li>Decide which of your statements about head 5.5 you would now change.</li>
+</ol></div>
+<pre class="code"><span class="k">def</span> head_effect(pairs, layer, head):
+    tokens = ag.to_tokens(model, pairs)
+    good, bad = ag.answer_ids(model, pairs)
+    before = ag.logit_diff(model(tokens), good, bad)
+    after = ag.logit_diff(ablate_head(model, tokens, layer, head), good, bad)
+    <span class="k">return</span> (after - before).mean().item(), (after &lt; 0).float().mean().item()
+
+sets = {<span class="s">"anchor sentence"</span>: [ag.ANCHOR]}
+sets |= {<span class="s">f"200 {t}"</span>: ag.make_pairs(t, 200) <span class="k">for</span> t <span class="k">in</span> (<span class="s">"pp"</span>, <span class="s">"simple"</span>, <span class="s">"across_rc"</span>)}
+<span class="k">for</span> label, pairs <span class="k">in</span> sets.items():
+    change, wrong = head_effect(pairs, 5, 5)
+    print(<span class="s">f"{label:16} change in logit difference {change:+.2f}   wrong after ablation {wrong:.0%}"</span>)</pre>
+<div class="out text">anchor sentence  change in logit difference -1.10   wrong after ablation 0%
+200 pp           change in logit difference -2.05   wrong after ablation 44%
+200 simple       change in logit difference -1.73   wrong after ablation 0%
+200 across_rc    change in logit difference -1.64   wrong after ablation 46%</div>
+<p class="prose">On the single sentence, removing the head lowered the logit difference by 1.10 and the answer stayed right. On 200 sentences of the <em>same</em> construction the average drop is 2.05, and the model gets 44% of them wrong. For simple sentences, with no second noun, the drop is similar (1.73) and no answer changes, because the model starts from a much larger margin.</p>
+<p class="prose">So "the model does not need head 5.5" would have been a false conclusion from a true observation. Two habits follow, and every lesson uses them: test on many items, and report both the size of the effect and the accuracy.</p>
+</section>
+
+<section class="lsec" id="s09">
+<h2><span class="sn">0.9</span>Check your understanding</h2>
+<div class="quiz">
+<p><strong>11.</strong> The attention pattern of a head shows weight 1.00 from the last position to the subject. What do you know?</p>
+<div class="opts">
+<button type="button" id="q11a" data-ok="0" data-fb="Not yet. The pattern shows where the head looks, not what it moves or whether it is used.">The head tells the model which verb to use.</button>
+<button type="button" id="q11b" data-ok="1" data-fb="Correct. The output is the weighted sum of the values, and here all the weight is on one position.">The head's output at the last position is computed from the subject's position only.</button>
+<button type="button" id="q11c" data-ok="0" data-fb="Not shown by the pattern. That needs an intervention, like the one in 0.6.">Removing the head would break agreement.</button>
+</div>
+<p class="fb" aria-live="polite"></p>
+</div>
+<div class="quiz">
+<p><strong>12.</strong> You zero one head, and the correct verb still wins on your test sentence. What is the best next step?</p>
+<div class="opts">
+<button type="button" id="q12a" data-ok="0" data-fb="Too early. The logit difference may have dropped, and other sentences may flip, as in 0.8.">Conclude that the head plays no role.</button>
+<button type="button" id="q12b" data-ok="1" data-fb="Correct. A single sentence hides both the size and the spread of the effect.">Measure the change in logit difference on many sentences.</button>
+<button type="button" id="q12c" data-ok="0" data-fb="That does not tell you what this head does.">Zero more heads until the answer changes.</button>
+</div>
+<p class="fb" aria-live="polite"></p>
+</div>
+</section>
+
+<section class="lsec" id="s010">
+<h2><span class="sn">0.10</span>Summary and further reading</h2>
+<div class="summary">
+<div class="yes"><h4>What this lesson showed</h4><p>How a transformer turns tokens into logits, where its internal activations live, and how to read and change them. Zeroing head 5.5 weakens agreement, and on many sentences it breaks it.</p></div>
+<div class="no"><h4>What it did not show</h4><p>What head 5.5 moves, how it finds the subject, or which other parts are involved. Zeroing is also a crude intervention; lessons 3 and 4 introduce better ones.</p></div>
+</div>
+<ul class="prose">
+<li>Vaswani et al. (2017), <em>Attention is all you need</em>, NeurIPS.</li>
+<li>Elhage et al. (2021), <em>A mathematical framework for transformer circuits</em>, Transformer Circuits Thread.</li>
+<li>Biderman et al. (2023), <em>Pythia: a suite for analyzing large language models across training and scaling</em>, ICML.</li>
+</ul>
+<p class="note">We do not build or train a transformer here. If you want to, <a href="https://learn.arena.education">ARENA</a> section 1.1 writes one from scratch. <a href="https://learnmechinterp.com/topics/">Learn MI</a> has articles on each part of the architecture.</p>
+</section>
+<nav class="pager" aria-label="Lesson navigation"><a class="prev" href="../index.html"><span>Back</span>Course home</a><a class="next" href="lesson-1.html"><span>Next</span>1 &#183; Reading a model&#x27;s prediction</a></nav></div></main></div><script>(function () {
   document.addEventListener('click', function (e) {
     var j = e.target.closest('[data-jump]');
     if (j) { var t = document.getElementById(j.dataset.jump); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }

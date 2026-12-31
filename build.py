@@ -1,7 +1,7 @@
 """Build the MI Crash Course site: home page, one page per lesson, and a syllabus page.
 
 Run from anywhere:  python3 course_site/build.py
-Sources: src/base.css, src/lesson3_body.html, and the lesson data below.
+Sources: src/base.css, src/lessonN_body.html (one per written lesson), and the lesson data below.
 The syllabus PDF is compiled separately from syllabus/syllabus.tex and copied in.
 """
 import html
@@ -43,6 +43,10 @@ table.compare .ours { background: var(--navy-tint); }
 table.wide-l { min-width: 980px; }
 .home { max-width: 1040px; }
 .home .prose, .home .lede { max-width: 68ch; }
+.out.text { white-space: pre; overflow-x: auto; }
+.figure img { display: block; width: 100%; height: auto; background: #FFFFFF; }
+figure.figure { margin: 0; }
+.figure figcaption { font-family: var(--sans); font-size: 0.84rem; color: var(--muted); padding-top: 8px; }
 .check { list-style: none; padding-left: 0; }
 .check li { padding-left: 1.6em; position: relative; }
 .check li::before { content: ""; position: absolute; left: 0; top: 0.45em; width: 0.8em; height: 0.8em; border: 1.5px solid var(--teal); }
@@ -79,7 +83,9 @@ NEEDS_WORDS = ["none", "lesson 0", "lesson 1", "lesson 1", "lesson 3", "lesson 2
 NOTEBOOK = ["00_setup_and_hooks", "01_reading", "02_probing", "03_patching", "04_circuits", "05_saes",
             "06_feature_circuits", "07_steering", "08_training", "09_tips"]
 
-# Outline data for lessons without a full page yet (3 and 9 have full pages).
+COLAB = "https://colab.research.google.com/github/nura-j/mi-crash-course/blob/main/notebooks/"
+
+# Outline data. Only used for a lesson that has no src/lessonN_body.html; all ten have one now.
 OUT = {
   0: dict(fmt="Reading and code; no video", time="30 min reading · 20 min code",
     sections=[("Tokens in, logits out: embedding and unembedding", "4 min read"), ("The residual stream: a shared channel every component reads from and writes to", "8 min read"), ("Attention heads: where to look (QK) and what to move (OV)", "8 min read"), ("MLPs: reading from and writing to each position", "4 min read"), ("Hooks: caching an activation, and replacing one", "6 min read")],
@@ -149,99 +155,6 @@ OUT = {
     reads=["Heimersheim and Nanda (2024), How to use and interpret activation patching, arXiv.", "Fiotto-Kaufman et al. (2025), NNsight and NDIF: democratizing access to open-weight foundation model internals, ICLR.", "Sharkey et al. (2025), Open problems in mechanistic interpretability, arXiv."]),
 }
 
-LESSON9_BODY = """
-    <section class="lesson-top">
-      <div class="eyebrow">Lesson 9 · needs lessons 1 to 3</div>
-      <h1>Tricks and tips</h1>
-      <p class="lede">The earlier lessons each taught one method. This one collects the habits that make any of them work on your own question: checks that take one line, traps that cost a day, and a checklist to run before you report a result.</p>
-      <div class="facts"><span><strong>20 min</strong> reading</span><span><strong>15 min</strong> notebook</span><span>No video</span></div>
-      <div class="actions"><span class="btn off" aria-disabled="true">Open in Colab (at launch)</span></div>
-      <div class="otp" aria-label="On this page">
-        <button type="button" data-jump="t1">9.1 Check the model can do the task first</button>
-        <button type="button" data-jump="t2">9.2 Tokenisation traps</button>
-        <button type="button" data-jump="t3">9.3 Sanity checks that take one line</button>
-        <button type="button" data-jump="t4">9.4 Memory and speed</button>
-        <button type="button" data-jump="t5">9.5 Finding models, dictionaries and checkpoints</button>
-        <button type="button" data-jump="t6">9.6 Before you report: a checklist</button>
-      </div>
-    </section>
-
-    <section class="lsec" id="t1">
-      <h2><span class="sn">9.1</span>Check the model can do the task first</h2>
-      <p class="prose">Interpreting a behaviour the model does not have produces confident nonsense. Before any probe or patch, score the whole dataset and look at both the accuracy and the size of the logit difference. Analyse the items the model gets wrong separately, or drop them and say so.</p>
-<pre class="code">lds = torch.stack([logit_diff(model(toks)) <span class="k">for</span> toks <span class="k">in</span> pairs_clean])
-print(<span class="s">f"{(lds > 0).float().mean():.0%} correct, mean logit difference {lds.mean():.2f}"</span>)</pre>
-    </section>
-
-    <section class="lsec" id="t2">
-      <h2><span class="sn">9.2</span>Tokenisation traps</h2>
-      <ul class="prose">
-        <li><strong>Leading spaces.</strong> <code>" is"</code> and <code>"is"</code> are different tokens. The word after another word almost always carries the space.</li>
-        <li><strong>Single-token answers.</strong> A logit difference needs each answer to be one token. Check with <code>to_single_token</code>, which raises an error otherwise.</li>
-        <li><strong>Equal lengths.</strong> A minimal pair only lines up position by position if both sentences have the same number of tokens. A plural can add a token.</li>
-        <li><strong>The first token.</strong> TransformerLens adds a beginning-of-sequence token by default, so position 0 is not your first word.</li>
-      </ul>
-<pre class="code">model.to_str_tokens(<span class="s">"The key to the cabinets"</span>)   <span class="c"># look before you index positions</span>
-model.to_single_token(<span class="s">" is"</span>)                     <span class="c"># fails loudly if the answer is two tokens</span></pre>
-    </section>
-
-    <section class="lsec" id="t3">
-      <h2><span class="sn">9.3</span>Sanity checks that take one line</h2>
-      <ul class="prose">
-        <li>Patching every activation from the clean run should give recovery 1; patching nothing should give 0. If not, the metric or the normalisation is wrong.</li>
-        <li>Compare every direction you find with a random direction of the same norm, and every probe with a control task.</li>
-        <li>Rerun the headline result on templates you did not look at while developing it.</li>
-      </ul>
-<pre class="code"><span class="k">def</span> recovery(patched_ld):
-    <span class="k">return</span> (patched_ld - corrupt_ld) / (clean_ld - corrupt_ld)
-
-<span class="k">assert</span> abs(recovery(clean_ld) - 1) &lt; 1e-6     <span class="c"># everything clean: full recovery</span>
-<span class="k">assert</span> abs(recovery(corrupt_ld)) &lt; 1e-6        <span class="c"># nothing patched: no recovery</span></pre>
-    </section>
-
-    <section class="lsec" id="t4">
-      <h2><span class="sn">9.4</span>Memory and speed</h2>
-      <ul class="prose">
-        <li>Cache only the activations you need with <code>names_filter</code>, and run analysis under <code>torch.inference_mode()</code>.</li>
-        <li>Batch your prompts rather than looping over single sentences.</li>
-        <li>Screen many components with attribution patching (lesson 4), then confirm the top few with real patching.</li>
-        <li>If a cell fails half-way through adding hooks, call <code>model.reset_hooks()</code> before trusting the next result.</li>
-      </ul>
-<pre class="code"><span class="k">with</span> torch.inference_mode():
-    _, cache = model.run_with_cache(tokens, names_filter=<span class="k">lambda</span> name: name.endswith(<span class="s">"hook_resid_pre"</span>))</pre>
-    </section>
-
-    <section class="lsec" id="t5">
-      <h2><span class="sn">9.5</span>Finding models, dictionaries and checkpoints</h2>
-      <ul class="prose">
-        <li><a href="https://www.neuronpedia.org">Neuronpedia</a> hosts sparse autoencoder features and attribution graphs you can explore before downloading anything.</li>
-        <li>SAELens lists the pretrained sparse autoencoders it can load by name.</li>
-        <li>Pythia models come with training checkpoints that TransformerLens can load directly.</li>
-        <li>For models TransformerLens does not support, <a href="https://nnsight.net">nnsight</a> gives similar access to the model's internals.</li>
-      </ul>
-<pre class="code">early = HookedTransformer.from_pretrained(<span class="s">"pythia-70m-deduped"</span>, checkpoint_index=10)</pre>
-    </section>
-
-    <section class="lsec" id="t6">
-      <h2><span class="sn">9.6</span>Before you report: a checklist</h2>
-      <ul class="check prose">
-        <li>Which experiment: denoising or noising, which ablation, which metric, which corruption.</li>
-        <li>Which data: how many items, which templates, and whether a held-out set gave the same result.</li>
-        <li>Which claim: decodable, necessary, sufficient, complete, or stable over training.</li>
-        <li>Which baseline: random direction, control task, or prompting.</li>
-        <li>What would refute it, and whether you tried.</li>
-      </ul>
-      <div class="breakit"><h3>Exercise</h3><p>Take one result from notebook 03 and run it through the checklist. Write down which item you could not answer yet.</p></div>
-      <h3>Further reading</h3>
-      <ul class="prose">
-        <li>Heimersheim and Nanda (2024), <em>How to use and interpret activation patching</em>, arXiv.</li>
-        <li>Fiotto-Kaufman et al. (2025), <em>NNsight and NDIF: democratizing access to open-weight foundation model internals</em>, ICLR.</li>
-        <li>Sharkey et al. (2025), <em>Open problems in mechanistic interpretability</em>, arXiv.</li>
-      </ul>
-    </section>
-"""
-
-
 # ---- Shared tables, matching latex/mi_crash_course.tex (pages 1 and 2) ----
 COVERS = [
     "Embedding and unembedding; the residual stream; attention as QK and OV; MLPs; hooks for caching and replacing activations",
@@ -288,8 +201,7 @@ def lesson_table(prefix=""):
         ex = f'<span class="lab main">Main</span> {main}'
         if second:
             ex += f'<br><span class="lab second">Second</span> {second}'
-        tag = ' <span class="chip anchor">Sample</span>' if n in (3, 9) else ''
-        rows += (f'<tr><td class="n">{n}</td><td><a class="lt" href="{prefix}lessons/lesson-{n}.html">{E(TITLES[n])}</a>{tag}</td>'
+        rows += (f'<tr><td class="n">{n}</td><td><a class="lt" href="{prefix}lessons/lesson-{n}.html">{E(TITLES[n])}</a></td>'
                  f'<td>{E(COVERS[n])}</td><td>{ex}</td><td><span class="time">{TIME[n]}</span></td><td>{NEEDS[n]}</td></tr>')
     return ('<div class="scroll"><table class="lessons wide-l"><thead><tr><th>#</th><th>Lesson</th><th>What it covers</th>'
             '<th>Examples</th><th>Time</th><th>Needs</th></tr></thead><tbody>' + rows + '</tbody></table></div>')
@@ -331,7 +243,7 @@ def outline_body(n):
          f'<h1>{E(TITLES[n])}</h1><p class="lede">{E(SHORT[n])}</p>'
          f'<div class="facts"><span><strong>{E(m["time"])}</strong></span><span>{E(m["fmt"])}</span>'
          '<span class="chip status">Outline · full lesson in production</span></div>'
-         '<div class="actions"><span class="btn off" aria-disabled="true">Open in Colab (at launch)</span></div></section>')
+         f'<div class="actions"><a class="btn primary" href="{COLAB}{NOTEBOOK[n]}.ipynb">Open in Colab</a></div></section>')
     h += '<section><h2>In this lesson</h2><ol class="outline-list prose">'
     for i, (t, d) in enumerate(m["sections"], 1):
         d = d.replace(" video", "").replace(" read", "")
@@ -355,10 +267,9 @@ def doc(title, body, prefix):
 
 
 def lesson_page(n):
-    if n == 3:
-        content = (SRC / "lesson3_body.html").read_text()
-    elif n == 9:
-        content = LESSON9_BODY
+    source = SRC / f"lesson{n}_body.html"
+    if source.exists():
+        content = source.read_text()
     else:
         content = outline_body(n)
     body = (topbar("../") + '<div class="shell">' + sidebar(n) +
@@ -437,7 +348,7 @@ def home_page():
 
   <section id="lessons">
     <h2>Lessons</h2>
-    <p class="prose">Each lesson is its own page of text and runnable code, with a notebook that runs alongside. Most lessons add two or three short videos, a few minutes each, for the ideas that are easier to see than to read. Take them in order, or follow the "Needs" column.</p>
+    <p class="prose">Each lesson is its own page of text and runnable code, with a notebook that runs alongside. Most lessons will add two or three short videos, a few minutes each, for the ideas that are easier to see than to read. They are not recorded yet. Take them in order, or follow the "Needs" column.</p>
     {lesson_table()}
     <p class="note">Tools: TransformerLens, SAELens and Neuronpedia. Models: Pythia-70M, GPT-2 small, and a few larger open models on free Colab.</p>
   </section>
@@ -456,7 +367,7 @@ def home_page():
     <p class="prose">Looking for breadth or depth beyond a crash course? <a href="https://learnmechinterp.com/topics/">Learn MI</a> is a wide written reference, and <a href="https://learn.arena.education/">ARENA</a> offers weeks of in-depth exercises. Every lesson here ends with pointers to both.</p>
   </section>
 
-  <footer class="foot">Design draft of the course page. Lessons 3 and 9 are written as samples; the others show their outline.</footer>
+  <footer class="foot">All ten lessons and their notebooks are written and have been run on a laptop-class CPU. The short videos are not recorded yet; the text covers what they will show.</footer>
 </div>
 {DOWNLOAD_JS % 'syllabus.pdf'}
 """

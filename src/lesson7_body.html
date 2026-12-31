@@ -1,0 +1,228 @@
+<section class="lesson-top">
+<div class="eyebrow">Lesson 7 · needs lessons 2 and 3</div>
+<h1>Steering</h1>
+<p class="lede">If a direction in the residual stream stands for number, you should be able to push the model along it and change the verb. You can, on every held-out sentence. In this lesson you measure what that costs, whether it carries over to new constructions, and what it does and does not prove about how the model normally works.</p>
+<div class="facts"><span><strong>20 min</strong> reading</span><span><strong>2</strong> short videos, 8 min</span><span><strong>30 min</strong> notebook</span><span>Laptop CPU; one optional part on Colab</span></div>
+<div class="actions"><a class="btn primary" href="https://colab.research.google.com/github/nura-j/mi-crash-course/blob/main/notebooks/07_steering.ipynb">Open in Colab</a><a class="btn secondary" href="../notebooks/07_steering.ipynb" download>Download notebook</a></div>
+<div class="otp" aria-label="On this page">
+<button type="button" data-jump="s71">7.1 Adding a direction to the residual stream</button>
+<button type="button" data-jump="s72">7.2 Choosing layer, position and strength</button>
+<button type="button" data-jump="s73">7.3 Effect, side effects and generalisation</button>
+<button type="button" data-jump="s74">7.4 Baselines: a random direction, a feature, and simply prompting</button>
+<button type="button" data-jump="s75">7.5 Break it</button>
+<button type="button" data-jump="s76">7.6 What steering does and does not show</button>
+<button type="button" data-jump="s77">7.7 Check your understanding</button>
+<button type="button" data-jump="s78">7.8 Summary and further reading</button>
+</div>
+</section>
+
+<section class="lsec" id="s71">
+<h2><span class="sn">7.1</span>Adding a direction to the residual stream</h2>
+<div class="video"><div class="thumb"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8,5 19,12 8,19" fill="#FFFFFF"/></svg></div><div class="vt"><strong>Short video · 4 min</strong><span>From two clouds of activations to one arrow, and adding the arrow. Not recorded yet; the text below covers the same ground.</span></div></div>
+<p class="prose">In lesson 2 you <em>removed</em> a direction. <strong>Steering</strong> adds one. Turner et al. (2023) call this activation addition: take a vector that points from one kind of input to another, add it to the residual stream while the model runs, and see whether the output moves the same way. Nothing is trained, and the prompt stays the same.</p>
+<p class="prose">The vector is the one you know. It is the mean activation of plural subjects minus the mean of singular ones, taken at the subject after layer 1. This time we keep its length. Adding it once (strength 1) moves an average singular subject to where the average plural subject is.</p>
+<pre class="code">train = ag.make_pairs(<span class="s">"pp"</span>, 400, attractor=<span class="s">"both"</span>, nouns=<span class="s">"train"</span>, seed=1)
+is_plural = torch.tensor([p.subject_number <span class="k">for</span> p <span class="k">in</span> train]) == 1
+
+<span class="k">def</span> number_vector(layer, pairs=train, plural=is_plural):
+    <span class="s">"""Plural mean minus singular mean, at the subject, after ``layer``."""</span>
+    site = <span class="s">f"blocks.{layer}.hook_resid_post"</span>
+    _, cache = model.run_with_cache(ag.to_tokens(model, pairs), names_filter=site)
+    x = cache[site][:, pairs[0].subject_pos]
+    <span class="k">return</span> x[plural].mean(0) - x[~plural].mean(0)
+
+<span class="k">def</span> add(layer, vector, position=slice(1, None)):
+    <span class="s">"""Hook that adds ``vector`` to the residual stream: by default everywhere except the first token."""</span>
+    <span class="k">def</span> hook_fn(resid, hook):
+        resid[:, position] += vector
+        <span class="k">return</span> resid
+    <span class="k">return</span> [(<span class="s">f"blocks.{layer}.hook_resid_post"</span>, hook_fn)]
+
+tokens = model.to_tokens(ag.ANCHOR.clean)
+is_id, are_id = model.to_single_token(<span class="s">" is"</span>), model.to_single_token(<span class="s">" are"</span>)
+v = number_vector(1)
+<span class="k">for</span> strength <span class="k">in</span> (0, 0.5, 1, 2):
+    last = model.run_with_hooks(tokens, fwd_hooks=add(1, strength * v))[0, -1]
+    print(<span class="s">f"strength {strength:&lt;3}  is minus are {last[is_id] - last[are_id]:+.2f}   top word: {model.to_string(last.argmax())!r}"</span>)</pre>
+<div class="out text">strength 0    is minus are +2.52   top word: ' is'
+strength 0.5  is minus are +0.70   top word: ' is'
+strength 1    is minus are -1.98   top word: ' are'
+strength 2    is minus are -5.87   top word: ' are'</div>
+<p class="prose"><em>The key to the cabinets</em> now continues with <em>are</em>, although every word the model reads is unchanged.</p>
+</section>
+
+<section class="lsec" id="s72">
+<h2><span class="sn">7.2</span>Choosing layer, position and strength</h2>
+<p class="prose">There are three choices to make, and lesson 3 helps with the first two. We measure the <strong>flip rate</strong>: among held-out sentences the model gets right, the share where the preferred verb switches. Singular subjects are pushed towards plural and plural subjects towards singular.</p>
+<pre class="code"><span class="k">def</span> flip_rate(pairs, layer, vector, position=slice(1, None)):
+    good, bad = ag.answer_ids(model, pairs)
+    toks = ag.to_tokens(model, pairs)
+    correct = ag.logit_diff(model(toks), good, bad) &gt; 0  <span class="c"># only sentences the model gets right</span>
+    number = torch.tensor([p.subject_number <span class="k">for</span> p <span class="k">in</span> pairs])
+    sign = 1.0 - 2.0 * number  <span class="c"># +1 singular, -1 plural</span>
+    <span class="k">def</span> hook_fn(resid, hook):
+        resid[:, position] += (sign[:, None, None] * vector <span class="k">if</span> isinstance(position, slice) <span class="k">else</span> sign[:, None] * vector)
+        <span class="k">return</span> resid
+    steered = ag.logit_diff(model.run_with_hooks(toks, fwd_hooks=[(<span class="s">f"blocks.{layer}.hook_resid_post"</span>, hook_fn)]), good, bad)
+    <span class="k">return</span> (steered &lt; 0)[correct].float().mean().item()
+
+held_out = ag.make_pairs(<span class="s">"pp"</span>, 100, nouns=<span class="s">"test"</span>, seed=4)
+print(<span class="s">"flip rate at strength 1    after layer:"</span>, *[<span class="s">f"{l:5}"</span> <span class="k">for</span> l <span class="k">in</span> range(6)])
+<span class="k">for</span> label, pos <span class="k">in</span> [(<span class="s">"every position"</span>, slice(1, None)), (<span class="s">"subject only"</span>, 2), (<span class="s">"last position only"</span>, -1)]:
+    print(<span class="s">f"{label:39}"</span>, *[<span class="s">f"{flip_rate(held_out, l, number_vector(l), pos):5.2f}"</span> <span class="k">for</span> l <span class="k">in</span> range(6)])</pre>
+<div class="out text">flip rate at strength 1    after layer:     0     1     2     3     4     5
+every position                           1.00  1.00  1.00  1.00  1.00  1.00
+subject only                             1.00  1.00  1.00  1.00  1.00  0.00
+last position only                       0.05  0.06  0.21  0.42  0.93  1.00</div>
+<p class="prose">The table repeats the patching story from a different angle. Steering the subject works after layers 0 to 4, and does nothing after layer 5, when no later layer is left to read the subject. Steering the last position hardly works early (0.05 after layer 0) and works fully at the end. The vector has to be in the right place <em>before</em> the component that reads it.</p>
+<p class="prose">Adding the vector at every position works at every layer. This is the usual choice in practice, because on free text you do not know where "the subject" is. It is also the bluntest one, which brings us to the cost.</p>
+</section>
+
+<section class="lsec" id="s73">
+<h2><span class="sn">7.3</span>Effect, side effects and generalisation</h2>
+<div class="video"><div class="thumb"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8,5 19,12 8,19" fill="#FFFFFF"/></svg></div><div class="vt"><strong>Short video · 4 min</strong><span>Three measurements for every steering result. Not recorded yet; the text below covers the same ground.</span></div></div>
+<p class="prose">A flip rate of 1.00 says that steering worked. It does not say what else happened. A vector that breaks the model also changes the verb. Three numbers belong together:</p>
+<ul class="prose">
+<li><strong>Target effect:</strong> the flip rate on held-out sentences.</li>
+<li><strong>Side effects:</strong> how much the model's predictions change on text that has nothing to do with agreement. We use the KL divergence between the normal and the steered next-word distribution, averaged over every token of 200 Wikipedia sentences. It is 0 when nothing changes.</li>
+<li><strong>Generalisation:</strong> the flip rate on constructions the vector was not built from.</li>
+</ul>
+<pre class="code">STRENGTHS = [0.25, 0.5, 1, 2, 3]
+flips = {n: [flip_rate(held_out, LAYER, s * d) <span class="k">for</span> s <span class="k">in</span> STRENGTHS] <span class="k">for</span> n, d <span class="k">in</span> DIRECTIONS.items()}
+costs = {n: [side_effect(LAYER, s * d) <span class="k">for</span> s <span class="k">in</span> STRENGTHS] <span class="k">for</span> n, d <span class="k">in</span> DIRECTIONS.items()}
+print(<span class="s">"strength                 "</span>, *[<span class="s">f"{s:5}"</span> <span class="k">for</span> s <span class="k">in</span> STRENGTHS])
+<span class="k">for</span> n <span class="k">in</span> DIRECTIONS:
+    print(<span class="s">f"{n:20} flip"</span>, *[<span class="s">f"{f:5.2f}"</span> <span class="k">for</span> f <span class="k">in</span> flips[n]])
+    print(<span class="s">" "</span> * 20, <span class="s">"KL  "</span>, *[<span class="s">f"{c:5.2f}"</span> <span class="k">for</span> c <span class="k">in</span> costs[n]])</pre>
+<div class="out text">strength                   0.25   0.5     1     2     3
+difference of means  flip  0.21  0.78  1.00  1.00  1.00
+                     KL    0.02  0.10  0.37  1.35  2.57
+SAE latent           flip  0.05  0.34  1.00  1.00  1.00
+                     KL    0.02  0.07  0.31  1.30  2.64
+random               flip  0.00  0.01  0.05  0.26  0.47
+                     KL    0.02  0.07  0.28  1.11  2.23</div>
+<figure class="figure"><img src="figures/lesson7_sweep_figure.png" alt="Flip rate against KL divergence for three directions at five strengths. Difference of means and the SAE latent rise steeply to 1.00 at a KL of about 0.3 to 0.4 and stay there. The random direction reaches only 0.47 at a KL of 2.2."><figcaption>Each line follows one direction from strength 0.25 to 3. Up and to the left is better.</figcaption></figure>
+<p class="prose">At strength 1 the difference of means flips every sentence, at a cost of 0.37 per token. Going further buys nothing: the flip rate cannot rise, while the side effects grow to 2.57 at strength 3. At half strength it flips 78% for 0.10. There is no "correct" strength. There is a trade-off, and a result reported at a single strength hides it.</p>
+</section>
+
+<section class="lsec" id="s74">
+<h2><span class="sn">7.4</span>Baselines: a random direction, a feature, and simply prompting</h2>
+<p class="prose"><strong>A random direction of the same length</strong> tells you what any push of this size does. It is not harmless: at strength 1 it changes predictions on unrelated text almost as much as the number vector (0.28 against 0.37), but flips only 5% of the sentences. At strength 3 it flips 47%, simply by disturbing the model. If you had tested only at strength 3, half of your "steering effect" could have been damage.</p>
+<p class="prose"><strong>The SAE latent</strong> from lesson 5, number 15769, also reaches 1.00 at strength 1, with slightly smaller side effects (0.31). At half strength it is much weaker than the difference of means: 0.34 against 0.78. Neither dominates, but there is no sign here that the feature steers better than the plain mean difference. Wu et al. (2025) reach a similar conclusion on a larger benchmark, where simple baselines outperform SAE latents.</p>
+<p class="prose"><strong>Prompting</strong> is the baseline that is most often left out. Before you edit activations, try asking. Pythia-70M does not follow instructions, so we "ask" with examples: two sentences with the other number, either grammatical or with the agreement errors we want.</p>
+<pre class="code">PROMPTS = {  <span class="c"># one prompt per subject number of the test sentence (0 singular, 1 plural)</span>
+    <span class="s">"other number, correct"</span>: {0: <span class="s">"The doors near the window are open. The books on the table are old. "</span>,
+                              1: <span class="s">"The door near the windows is open. The book on the tables is old. "</span>},
+    <span class="s">"agreement errors"</span>:      {0: <span class="s">"The door near the windows are open. The book on the tables are old. "</span>,
+                              1: <span class="s">"The doors near the window is open. The books on the table is old. "</span>}}
+
+<span class="k">def</span> prompted_flip_rate(pairs, prompt):
+    flipped = []
+    <span class="k">for</span> number <span class="k">in</span> (0, 1):
+        group = [p <span class="k">for</span> p <span class="k">in</span> pairs <span class="k">if</span> p.subject_number == number]
+        good, bad = ag.answer_ids(model, group)
+        score = <span class="k">lambda</span> prefix: ag.logit_diff(model(model.to_tokens([prefix + p.clean <span class="k">for</span> p <span class="k">in</span> group])), good, bad)
+        flipped.append((score(prompt[number]) &lt; 0)[score(<span class="s">""</span>) &gt; 0])
+    <span class="k">return</span> torch.cat(flipped).float().mean().item()
+
+<span class="k">def</span> prompt_side_effect(prompt):
+    values = []
+    <span class="k">for</span> t, m, p <span class="k">in</span> zip(unrelated, real, normal):
+        <span class="k">for</span> prefix <span class="k">in</span> prompt.values():
+            pre = model.to_tokens(prefix).expand(len(t), -1)
+            values.append(kl(p, model(torch.cat([pre, t[:, 1:]], 1))[:, pre.shape[1]:][m]))
+    <span class="k">return</span> torch.cat(values).mean().item()
+
+print(<span class="s">"flip rate by prompting    "</span>, *[<span class="s">f"{t:&gt;10}"</span> <span class="k">for</span> t <span class="k">in</span> tests], <span class="s">"  KL on unrelated text"</span>)
+<span class="k">for</span> label, prompt <span class="k">in</span> PROMPTS.items():
+    print(<span class="s">f"{label:26}"</span>, *[<span class="s">f"{prompted_flip_rate(p, prompt):10.2f}"</span> <span class="k">for</span> p <span class="k">in</span> tests.values()], <span class="s">f"  {prompt_side_effect(prompt):.2f}"</span>)</pre>
+<div class="out text">flip rate by prompting             pp  across_rc  within_rc     simple   KL on unrelated text
+other number, correct            0.01       0.00       0.00       0.00   0.35
+agreement errors                 0.01       0.01       0.00       0.00   0.35</div>
+<p class="prose">Prompting does not work here. It flips at most 1% of the sentences, even when the examples show the very error we want, and it costs as much on unrelated text (0.35) as steering does. For agreement in a very small model, steering does something that prompting cannot. Do not carry that over to large instruction-tuned models, where prompting is a strong baseline: Wu et al. (2025) find that it beats the steering methods they tested.</p>
+<div class="tip contrast"><h4><span class="chip contrast">Second case</span> The refusal direction</h4><p>Chat models refuse harmful requests. Arditi et al. (2024) report that in many models this depends on a single direction. The recipe is the one you have just used: the mean activation on harmful requests minus the mean on harmless ones, at the last token of the prompt.</p>
+<p>We tried it on Qwen2.5-1.5B-Instruct with 16 pairs of short requests, at a layer half-way through the model that we did not tune. We then tested it on eight new pairs and counted the replies that open with a refusal.</p>
+<div class="out text">refusals out of 8          harmful  harmless
+unchanged                        8         0
+refusal direction removed        0         0
+random direction removed         8         0
+refusal direction added          8         8
+random direction added           8         0</div>
+<p>Removing the direction from every layer takes refusals from 8 of 8 to 0 of 8. Adding it to harmless requests, such as how to wash a car, makes the model refuse all 8. A random direction of the same length does neither. So for these prompts the direction is both necessary and sufficient for a reply that <em>opens</em> like a refusal. Sixteen test prompts is a small sample, and we did not check what the replies went on to say.</p>
+<p>This part of the notebook is optional. It needs about 3 GB of download, and Colab is the best place for it. For a laptop, the notebook has a sentiment vector for GPT-2 small instead. Its effect is much weaker: at strength 1 it moves the preference for positive over negative words from +1.48 to +1.81, and a random vector moves it to +1.60.</p></div>
+</section>
+
+<section class="lsec" id="s75">
+<h2><span class="sn">7.5</span>Break it</h2>
+<div class="breakit"><h3>Does it generalise?</h3><ol>
+<li>The vector comes from prepositional phrases. Test it on relative clauses and on simple sentences.</li>
+<li>Do this at strength 1, and again at strength 0.5. Which one is more informative?</li>
+<li>Compare the difference of means with the SAE latent.</li>
+</ol></div>
+<pre class="code">tests = {<span class="s">"pp"</span>: held_out, <span class="s">"across_rc"</span>: ag.make_pairs(<span class="s">"across_rc"</span>, 100, nouns=<span class="s">"test"</span>, seed=4),
+         <span class="s">"within_rc"</span>: ag.make_pairs(<span class="s">"within_rc"</span>, 100, nouns=<span class="s">"test"</span>, seed=4),
+         <span class="s">"simple"</span>: ag.make_pairs(<span class="s">"simple"</span>, 60, nouns=<span class="s">"test"</span>, seed=4)}
+<span class="k">for</span> strength <span class="k">in</span> (0.5, 1):
+    print(<span class="s">f"strength {strength:&lt;17}"</span>, *[<span class="s">f"{t:&gt;10}"</span> <span class="k">for</span> t <span class="k">in</span> tests])
+    <span class="k">for</span> n, d <span class="k">in</span> DIRECTIONS.items():
+        print(<span class="s">f"{n:26}"</span>, *[<span class="s">f"{flip_rate(p, LAYER, strength * d):10.2f}"</span> <span class="k">for</span> p <span class="k">in</span> tests.values()])</pre>
+<div class="out text">strength 0.5                       pp  across_rc  within_rc     simple
+difference of means              0.78       0.67       0.97       0.60
+SAE latent                       0.34       0.38       0.44       0.07
+random                           0.01       0.00       0.00       0.00
+strength 1                         pp  across_rc  within_rc     simple
+difference of means              1.00       1.00       1.00       1.00
+SAE latent                       1.00       0.94       0.98       0.93
+random                           0.05       0.00       0.00       0.00</div>
+<p class="prose">At strength 1 the vector generalises perfectly: 1.00 on every template. That looks like an excellent result, and it is a poorly designed test. When every cell is at its maximum, differences cannot show.</p>
+<p class="prose">At strength 0.5 they do. The difference of means flips 0.78 on the construction it was built from, 0.67 on relative clauses, 0.97 when the subject is inside the relative clause, and 0.60 on simple sentences. The low value for simple sentences makes sense: with no attractor to help, the model's preference is about twice as strong to begin with (a logit difference of 5.12 against 2.54 in lesson 1), so the same push is less often enough. The SAE latent drops to 0.07 there.</p>
+<p class="prose">So the direction transfers, but its <em>strength</em> does not mean the same thing on every construction. Tan et al. (2024) examine many steering vectors and find that they vary a great deal in how reliably they work, across inputs as well as across datasets. Report the distribution over inputs, not only the average on the set you built the vector from.</p>
+</section>
+
+<section class="lsec" id="s76">
+<h2><span class="sn">7.6</span>What steering does and does not show</h2>
+<p class="prose">You added a vector and the verb changed. The conclusion is that <strong>the direction is sufficient to change the output</strong>. Three stronger statements do not follow.</p>
+<ul class="prose">
+<li><em>The model uses this direction in normal computation.</em> Steering puts something in; it does not look at what was there. The evidence for use came from lesson 2, where removing the direction broke agreement.</li>
+<li><em>This is the direction for number.</em> The SAE latent's direction has a cosine of only 0.57 with ours, and flips just as many sentences at strength 1. Several directions can do the job.</li>
+<li><em>The concept is what we think it is.</em> A vector built from plural and singular subjects also contains everything else that differs between the two groups.</li>
+</ul>
+<p class="prose">Removing and adding answer different questions, just as noising and denoising do in lesson 3. A strong case uses both.</p>
+</section>
+
+<section class="lsec" id="s77">
+<h2><span class="sn">7.7</span>Check your understanding</h2>
+<div class="quiz">
+<p><strong>1.</strong> A vector flips the target behaviour on 100% of test prompts at strength 3. What should you ask first?</p>
+<div class="opts">
+<button type="button" id="q1a" data-ok="0" data-fb="No. The effect is already at its maximum, and higher strengths only add side effects.">Whether strength 4 works as well.</button>
+<button type="button" id="q1b" data-ok="1" data-fb="Correct. In this lesson a random vector flipped 47% of the sentences at strength 3, with a KL divergence of 2.23 per token.">What a random vector of the same length does at strength 3, and how much unrelated text changes.</button>
+<button type="button" id="q1c" data-ok="0" data-fb="Not needed. Directions do not have to line up with neurons, and this does not test the claim.">Which neuron the vector corresponds to.</button>
+</div>
+<p class="fb" aria-live="polite"></p>
+</div>
+<div class="quiz">
+<p><strong>2.</strong> Adding a direction makes the model prefer plural verbs. Which claim does this support?</p>
+<div class="opts">
+<button type="button" id="q2a" data-ok="0" data-fb="Not shown. That needs an experiment that removes the direction, as in lesson 2.">The model normally uses this direction to choose the verb.</button>
+<button type="button" id="q2b" data-ok="1" data-fb="Correct. Steering is evidence of sufficiency, for the prompts and the strength you tested.">Adding this direction is enough to change the choice of verb.</button>
+<button type="button" id="q2c" data-ok="0" data-fb="Not shown. The SAE latent points in a different direction and also flips the verb.">This is the only direction that encodes number.</button>
+</div>
+<p class="fb" aria-live="polite"></p>
+</div>
+</section>
+
+<section class="lsec" id="s78">
+<h2><span class="sn">7.8</span>Summary and further reading</h2>
+<div class="summary">
+<div class="yes"><h4>What this lesson showed</h4><p>One vector, added after layer 1, is enough to switch the verb on every held-out sentence at strength 1. A random vector is not, and neither is prompting. The effect carries over to other constructions, though less evenly at lower strength.</p></div>
+<div class="no"><h4>What it did not show</h4><p>That the model uses this direction in its normal computation, that it is the only such direction, or that steering would beat prompting in a larger model.</p></div>
+</div>
+<ul class="prose">
+<li>Turner et al. (2023), <em>Steering language models with activation engineering</em>, arXiv (first titled <em>Activation addition</em>).</li>
+<li>Tan, Chanin, Lynch, Paige, Kanoulas, Garriga-Alonso and Kirk (2024), <em>Analysing the generalisation and reliability of steering vectors</em>, NeurIPS.</li>
+<li>Wu et al. (2025), <em>AxBench: steering LLMs? Even simple baselines outperform sparse autoencoders</em>, ICML.</li>
+<li>Arditi et al. (2024), <em>Refusal in language models is mediated by a single direction</em>, NeurIPS.</li>
+</ul>
+<p class="note">Going further: the steering articles on <a href="https://learnmechinterp.com/topics/">Learn MI</a>, and the function-vector and steering exercises in <a href="https://learn.arena.education">ARENA</a> chapter 1.</p>
+</section>
