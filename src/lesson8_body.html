@@ -1,0 +1,182 @@
+<section class="lesson-top">
+<div class="eyebrow">Lesson 8 · needs lessons 2 and 3</div>
+<h1>Mechanisms over training</h1>
+<p class="lede">So far you have studied one finished model. Pythia was also saved at many points during training, so you can watch the mechanism appear. In this lesson you track behaviour, decodability and components over ten checkpoints. You will see a model that knows the number of the subject and still agrees with the wrong noun. Then you put everything the course has shown about agreement into one table.</p>
+<div class="facts"><span><strong>20 min</strong> reading</span><span><strong>2</strong> short videos, 8 min</span><span><strong>30 min</strong> notebook</span><span>Laptop CPU with a precomputed results file</span></div>
+<div class="actions"><a class="btn primary" href="https://colab.research.google.com/github/nura-j/mi-crash-course/blob/main/notebooks/08_training.ipynb">Open in Colab</a><a class="btn secondary" href="../notebooks/08_training.ipynb" download>Download notebook</a></div>
+<div class="otp" aria-label="On this page">
+<button type="button" data-jump="s81">8.1 Training checkpoints as an experimental tool</button>
+<button type="button" data-jump="s82">8.2 Behaviour, decodability and mechanism, side by side</button>
+<button type="button" data-jump="s83">8.3 Phase changes</button>
+<button type="button" data-jump="s84">8.4 The algorithm stays, the components change</button>
+<button type="button" data-jump="s85">8.5 Putting it together: what each method claimed</button>
+<button type="button" data-jump="s86">8.6 Break it</button>
+<button type="button" data-jump="s87">8.7 Check your understanding</button>
+<button type="button" data-jump="s88">8.8 Summary and further reading</button>
+</div>
+</section>
+
+<section class="lsec" id="s81">
+<h2><span class="sn">8.1</span>Training checkpoints as an experimental tool</h2>
+<p class="prose">A finished model shows you <em>what</em> is there. It does not show the order in which things came about, or whether two properties that always occur together have to. Checkpoints do. If a probe succeeds at a step where the behaviour is absent, then what the probe finds is not enough for the behaviour.</p>
+<p class="prose">Pythia-70M was trained for 143,000 steps, and its weights are public at 154 of them (Biderman et al. 2023). Loading one takes a single argument. We use ten, close together early on, where most of the change happens.</p>
+<pre class="code"><span class="k">def</span> measure(step):
+    model = ag.load_model(step=step)
+    gap, effects = recovery_by_component(model)
+    first, second, scores = induction(model)
+    <span class="k">return</span> {<span class="s">"behaviour"</span>: behaviour(model), <span class="s">"probe at the subject"</span>: [probe_accuracy(model, 2, l) <span class="k">for</span> l <span class="k">in</span> range(6)],
+            <span class="s">"probe before the verb"</span>: [probe_accuracy(model, -1, l) <span class="k">for</span> l <span class="k">in</span> range(6)], <span class="s">"gap"</span>: gap, <span class="s">"effects"</span>: effects,
+            <span class="s">"loss first copy"</span>: first, <span class="s">"loss second copy"</span>: second, <span class="s">"induction"</span>: scores}
+
+FULL_RUN = os.environ.get(<span class="s">"FULL_RUN"</span>) == <span class="s">"1"</span>
+FILE = Path(<span class="s">"data/training_results.json"</span>)
+<span class="k">if</span> FULL_RUN:
+    FILE.parent.mkdir(exist_ok=True)
+    results = {str(step): measure(step) <span class="k">for</span> step <span class="k">in</span> STEPS}
+    FILE.write_text(json.dumps(results, indent=1))
+results = {int(step): r <span class="k">for</span> step, r <span class="k">in</span> json.loads(FILE.read_text()).items()}
+print(<span class="s">"checkpoints:"</span>, list(results))</pre>
+<p class="prose">A full run downloads about 1.7 GB and takes several minutes, so the notebook comes with a file of saved results. It recomputes the last checkpoint to show that the file is what the code produces.</p>
+<div class="out text">pp mismatch accuracy: 0.9800000190734863 file: 0.9800000190734863
+all component effects match the file: True</div>
+</section>
+
+<section class="lsec" id="s82">
+<h2><span class="sn">8.2</span>Behaviour, decodability and mechanism, side by side</h2>
+<div class="video"><div class="thumb"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8,5 19,12 8,19" fill="#FFFFFF"/></svg></div><div class="vt"><strong>Short video · 4 min</strong><span>Three curves on one time axis. Not recorded yet; the text below covers the same ground.</span></div></div>
+<p class="prose">At every checkpoint we take the measurements from earlier lessons: agreement accuracy (lesson 1), the difference-of-means probe on unseen nouns (lesson 2), and denoising of every component (lesson 3). Start with the behaviour.</p>
+<div class="out text">step                   0    64   256   512    1k    2k    4k   10k   36k  143k
+simple match        0.51  0.50  0.65  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+pp match            0.50  0.50  0.85  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+pp mismatch         0.46  0.50  0.16  0.06  0.87  0.69  0.98  1.00  0.94  0.98
+across_rc mismatch  0.38  0.50  0.50  0.41  0.44  0.41  0.67  0.72  0.96  0.95</div>
+<figure class="figure"><img src="figures/lesson8_behaviour_figure.png" alt="Agreement accuracy over training. With a matching attractor, accuracy rises from 0.5 to 1.00 by step 512. With a differing attractor it falls to 0.06 at step 512, then jumps to 0.87 at step 1,000 and settles near 0.98. On relative clauses it stays near 0.4 until step 2,000 and reaches 0.96 by step 36,000."><figcaption>Accuracy on 200 sentences per line. The checkpoints are not evenly spaced in time.</figcaption></figure>
+<p class="prose">The curves show three stages.</p>
+<p class="prose"><strong>Up to step 64</strong> there is nothing: every score is about chance.</p>
+<p class="prose"><strong>At steps 256 and 512</strong> the model agrees with the <em>nearest noun</em>. At step 512 it is perfect on simple sentences and on sentences where subject and attractor match. When they differ it is right only 6% of the time. That is far below chance, so it is not ignorance. It is a consistent wrong rule: <em>cabinets</em> comes right before the verb, so choose <em>are</em>.</p>
+<p class="prose"><strong>From step 1,000</strong> it agrees with the subject across a prepositional phrase (0.87). The path is not smooth, with 0.69 at step 2,000, and relative clauses take much longer. They are still at 0.41 at step 2,000 and reach 0.96 only by step 36,000.</p>
+<p class="prose">If you had measured only simple sentences, you would have concluded that agreement was learned by step 512.</p>
+<p class="prose">Now the question that motivated the experiment: is the number of the subject decodable <em>before</em> the model uses it?</p>
+<div class="out text">step                                  0    64   256   512    1k    2k    4k   10k   36k  143k
+probe at the subject, layer 1      0.55  0.55  0.94  0.98  1.00  1.00  1.00  1.00  0.98  1.00
+probe before the verb, layer 5     0.45  0.51  0.55  0.83  0.96  0.95  1.00  1.00  0.96  0.89
+pp accuracy, attractor differs     0.46  0.50  0.16  0.06  0.87  0.69  0.98  1.00  0.94  0.98
+across_rc accuracy, differs        0.38  0.50  0.50  0.41  0.44  0.41  0.67  0.72  0.96  0.95</div>
+<p class="prose">Yes. At step 512 a probe reads the subject's number at the subject position with accuracy 0.98 on unseen nouns, and at the last position after layer 5 with 0.83. At the same step the model picks the wrong verb for 94% of the sentences with a differing attractor. The information is there, some of it has even reached the last position, and the model follows the other noun.</p>
+</section>
+
+<section class="lsec" id="s83">
+<h2><span class="sn">8.3</span>Phase changes</h2>
+<div class="video"><div class="thumb"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8,5 19,12 8,19" fill="#FFFFFF"/></svg></div><div class="vt"><strong>Short video · 4 min</strong><span>A flat curve, then a jump: induction heads. Not recorded yet; the text below covers the same ground.</span></div></div>
+<p class="prose">Between steps 512 and 1,000, accuracy with a differing attractor goes from 0.06 to 0.87. Sudden changes like this are often called <strong>phase changes</strong>. The best-known example is the formation of induction heads (Olsson et al. 2022), and you can see it in the same checkpoints.</p>
+<div class="tip contrast"><h4><span class="chip contrast">Second case</span> Induction heads</h4><p>An <strong>induction head</strong> continues a repeated pattern. If the text contained <em>A B</em> earlier and now shows <em>A</em> again, the head looks back at the token after the first <em>A</em> and so predicts <em>B</em>. To test this, feed the model random tokens and then the same tokens again. There is nothing to learn from except the repetition.</p>
+<div class="out text">step                       0    64   256   512    1k    2k    4k   10k   36k  143k
+benefit (loss)          -0.0  -0.0  -0.0   0.0   9.8  11.5  11.1  12.0   8.7   8.1
+best induction score    0.02  0.02  0.01  0.02  0.96  0.97  0.98  0.97  0.78  0.79
+best head                4.5   5.2   0.4   4.6   3.6   3.6   3.6   3.6   3.1   3.1</div>
+<p>Up to step 512 seeing the sequence before does not help at all. At step 1,000 it lowers the loss by 9.8, and head 3.6 puts 0.96 of its attention on the right token. The two measurements jump together, as the behaviour and its mechanism should.</p></div>
+<figure class="figure"><img src="figures/lesson8_induction_figure.png" alt="Left: the loss benefit from repetition is zero until step 512 and about 10 from step 1,000. Right: the induction scores of heads 3.1, 3.6 and 3.3 are near zero until step 512; heads 3.1 and 3.6 are above 0.8 at step 1,000."><figcaption>Induction appears between steps 512 and 1,000. Later the leading head changes from 3.6 to 3.1.</figcaption></figure>
+<p class="prose">Agreement with the subject and induction appear in the same interval. That is a coincidence in time, and nothing more. The two need not be connected: many abilities may start in this period, because the model has just become able to use attention over longer distances. Pythia has no public checkpoint between steps 512 and 1,000 that would let us put them in order. To claim that one depends on the other, you would have to intervene, for example by ablating the induction heads and measuring agreement.</p>
+</section>
+
+<section class="lsec" id="s84">
+<h2><span class="sn">8.4</span>The algorithm stays, the components change</h2>
+<p class="prose">Which components carry agreement at each step? We denoise each head and MLP as in lesson 3. This time we report the effect in logits rather than recovery, because recovery divides by the clean–corrupted gap, which is close to zero early in training.</p>
+<figure class="figure"><img src="figures/lesson8_components_figure.png" alt="Denoising effect of four components over training. MLP 0 is at minus 2 at steps 256 and 512, then positive from step 1,000 and about 4 later. Head 5.5 rises from 0.3 at step 512 to 5 at step 4,000. MLP 4 stays near 2 from step 1,000. Head 4.0 is at zero until step 10,000 and above 1 from step 36,000."><figcaption>Effect of copying in one component's clean output, 60 <code>pp</code> sentences.</figcaption></figure>
+<div class="out text">step     rank correlation with the final model   five most helpful components
+   512                                   0.02   head 5.5, head 5.2, head 5.0, head 1.7, head 3.4
+  1000                                   0.32   MLP 0, head 5.5, MLP 4, head 5.2, MLP 5
+  2000                                   0.13   head 5.5, MLP 5, MLP 0, MLP 4, MLP 1
+  4000                                   0.34   head 5.5, MLP 0, MLP 4, MLP 5, MLP 3
+ 10000                                   0.47   head 5.5, MLP 0, MLP 4, MLP 5, MLP 3
+ 36000                                   0.53   head 5.5, MLP 0, MLP 3, MLP 4, MLP 1
+143000                                   1.00   MLP 0, head 5.5, MLP 4, MLP 1, head 4.0</div>
+<p class="prose"><strong>What stays.</strong> From step 1,000, head 5.5 and MLP 0 are always among the three most helpful components. The outline of the mechanism, "MLP 0 prepares the noun, head 5.5 carries its number to the end", is in place early and is still there at the end.</p>
+<p class="prose"><strong>What changes.</strong> Head 5.2 is fourth at step 1,000 and then drops out of the list. MLP 5 helps through step 10,000 and not at the end. Head 4.0 contributes nothing until step 10,000 and becomes the fifth most helpful component of the final model. The rank correlations with the final model are low, 0.13 to 0.53, but most of the 54 components have effects close to zero and their order is mostly noise, so read the list rather than the correlation.</p>
+<p class="prose"><strong>MLP 0 changes sign.</strong> At steps 256 and 512, restoring its clean output makes the logit difference <em>worse</em> by about 2. MLP 0 was already passing on the number of nouns. The rest of the model was using it to agree with the wrong one.</p>
+<p class="prose">Tigges et al. (2024) report a similar pattern for indirect object identification in larger Pythia models: single heads take up a role or lose it during training, while the algorithm they carry out together stays the same. Ours is one task in one small model, and it fits that picture.</p>
+</section>
+
+<section class="lsec" id="s85">
+<h2><span class="sn">8.5</span>Putting it together: what each method claimed</h2>
+<p class="prose">The course has looked at one behaviour with many methods. Each result supports a different kind of claim. Five kinds have come up:</p>
+<ul class="prose">
+<li><strong>Decodable:</strong> the information can be read from the activations.</li>
+<li><strong>Necessary:</strong> without this part, the behaviour is lost.</li>
+<li><strong>Sufficient:</strong> this part is enough to produce the behaviour.</li>
+<li><strong>Complete:</strong> nothing important lies outside this set.</li>
+<li><strong>Stable over training:</strong> it holds at other points of training as well.</li>
+</ul>
+<div class="scroll"><table class="pair">
+<thead><tr><th>Method (lesson)</th><th>What we found about agreement</th><th>Kind of claim</th><th>What could refute it</th></tr></thead>
+<tbody>
+<tr><td>Attribution (1)</td><td>Head 5.5 writes 2.07 of the 2.54 logit difference directly</td><td>Direct contribution only</td><td>A removal test in which the total effect differs, as it did for MLP 0 and MLP 5</td></tr>
+<tr><td>Probe (2)</td><td>Subject number is read with accuracy 1.00 at the subject, on unseen nouns</td><td>Decodable</td><td>A control task or new nouns on which the probe fails</td></tr>
+<tr><td>Erasure (2)</td><td>Removing one direction at the subject takes accuracy to about 0.5</td><td>Necessary, at that place</td><td>Another direction with the same amount of information whose removal hurts as much</td></tr>
+<tr><td>Denoising (3)</td><td>Head 5.5 restores 0.80 of the logit difference</td><td>Sufficient, for this corruption</td><td>Another corruption or metric under which it restores little</td></tr>
+<tr><td>Noising (3)</td><td>Corrupting head 5.5 loses 0.67 to 0.80</td><td>Necessary</td><td>A backup path that takes over on other sentences</td></tr>
+<tr><td>Circuit (4)</td><td>Eight components retain 0.74 to 0.88, the rest almost nothing</td><td>Complete, for mean and resample ablation</td><td>Another ablation: under zero ablation it scored −0.22</td></tr>
+<tr><td>SAE latent (5)</td><td>Latent 15769 separates plural from singular subjects</td><td>Decodable, after some determiners only</td><td><em>Some keys</em>, <em>No keys</em>: here it was refuted</td></tr>
+<tr><td>Steering (7)</td><td>Adding one vector flips every held-out sentence</td><td>Sufficient, at strength 1</td><td>A random vector with the same effect</td></tr>
+<tr><td>Checkpoints (8)</td><td>Head 5.5 leads or comes second from step 2,000 on</td><td>Stable over training</td><td>A second training run in which another head does the job</td></tr>
+</tbody></table></div>
+<p class="prose">Read down the third column. No single method gives you all five kinds, and none of the first eight rows says anything about training. The strongest statement we can make about this model combines rows: <em>the subject's number is present at the subject from the embedding on, the model needs it there, and head 5.5 carries most of it to the position before the verb.</em> Each part of that sentence rests on a different experiment.</p>
+<p class="prose">Lesson 6, on feature circuits, adds one more row: how much of the behaviour the SAE latents fail to capture. Arora, Jurafsky and Potts (2024) take the comparison further and test many of these methods against each other on a large set of linguistic tasks.</p>
+</section>
+
+<section class="lsec" id="s86">
+<h2><span class="sn">8.6</span>Break it</h2>
+<div class="breakit"><h3>Find a checkpoint where the probe succeeds and the behaviour fails</h3><ol>
+<li>Look for steps where the probe at the subject is above 0.95 and accuracy on relative clauses is below 0.6.</li>
+<li>For each one, say what a researcher with only the probe would have reported.</li>
+<li>Go back to one claim from lesson 2 and restate it more carefully.</li>
+</ol></div>
+<pre class="code"><span class="k">for</span> s <span class="k">in</span> STEPS:
+    r = results[s]
+    probe, across = r[<span class="s">"probe at the subject"</span>][1], r[<span class="s">"behaviour"</span>][<span class="s">"across_rc mismatch"</span>]
+    <span class="k">if</span> probe &gt; 0.95 <span class="k">and</span> across &lt; 0.6:
+        print(<span class="s">f"step {s:5}: probe {probe:.2f}, across_rc accuracy {across:.2f}, pp accuracy with a different attractor {r['behaviour']['pp mismatch']:.2f}"</span>)</pre>
+<div class="out text">step   512: probe 0.98, across_rc accuracy 0.41, pp accuracy with a different attractor 0.06
+step  1000: probe 1.00, across_rc accuracy 0.44, pp accuracy with a different attractor 0.87
+step  2000: probe 1.00, across_rc accuracy 0.41, pp accuracy with a different attractor 0.69</div>
+<p class="prose">Step 2,000 is the clearest case. The probe is perfect (1.00). The same model is at chance or a little below it on relative clauses (0.41) and mediocre on prepositional phrases (0.69).</p>
+<p class="prose">There is a detail that makes this stronger. The model reads from left to right, so at the subject position it has seen only <em>The key</em>. Its activation there is <em>identical</em> whatever follows. The probe result is therefore the same number for simple sentences, prepositional phrases and relative clauses, while the behaviour at step 2,000 runs from 1.00 on simple sentences to 0.41 on relative clauses. Probe accuracy at the subject cannot even in principle tell you on which constructions the model will succeed.</p>
+<p class="prose">What fails at step 2,000 is not <em>knowing</em> the number but <em>getting it to the verb</em>. A probe on the finished model would never have shown the difference, because by then both parts are in place.</p>
+</section>
+
+<section class="lsec" id="s87">
+<h2><span class="sn">8.7</span>Check your understanding</h2>
+<div class="quiz">
+<p><strong>1.</strong> At step 512, agreement accuracy is 1.00 when subject and attractor match and 0.06 when they differ. What has the model learned?</p>
+<div class="opts">
+<button type="button" id="q1a" data-ok="0" data-fb="No. The average hides two very consistent results. A model that knew nothing would be near 0.50 in both conditions.">Nothing yet; the two results average to about chance.</button>
+<button type="button" id="q1b" data-ok="1" data-fb="Correct. This rule gives the right verb when the nouns match and the wrong one when they differ.">To agree with the noun closest to the verb.</button>
+<button type="button" id="q1c" data-ok="0" data-fb="No. That would give more than 50% on sentences where the nouns differ.">Agreement with the subject, but unreliably.</button>
+</div>
+<p class="fb" aria-live="polite"></p>
+</div>
+<div class="quiz">
+<p><strong>2.</strong> Induction heads and subject agreement both appear between steps 512 and 1,000. What may you conclude?</p>
+<div class="opts">
+<button type="button" id="q2a" data-ok="0" data-fb="Not shown. They share an interval, which does not make one the cause of the other.">Agreement depends on induction heads.</button>
+<button type="button" id="q2b" data-ok="0" data-fb="Not shown, for the same reason.">Induction heads depend on agreement.</button>
+<button type="button" id="q2c" data-ok="1" data-fb="Correct. For example, ablate the induction heads at step 1,000 and measure agreement.">They appear in the same interval. A claim about dependence needs an intervention.</button>
+</div>
+<p class="fb" aria-live="polite"></p>
+</div>
+</section>
+
+<section class="lsec" id="s88">
+<h2><span class="sn">8.8</span>Summary and further reading</h2>
+<div class="summary">
+<div class="yes"><h4>What this lesson showed</h4><p>Pythia-70M first learns to agree with the nearest noun and only later with the subject. The subject's number is decodable before the model uses it. From step 1,000, head 5.5 and MLP 0 are the core of the mechanism, while other components come and go.</p></div>
+<div class="no"><h4>What it did not show</h4><p>Why the change happens, or whether other training runs follow the same order. We looked at ten checkpoints of one run of one small model.</p></div>
+</div>
+<ul class="prose">
+<li>Olsson et al. (2022), <em>In-context learning and induction heads</em>, Transformer Circuits Thread.</li>
+<li>Tigges, Hanna, Yu and Biderman (2024), <em>LLM circuit analyses are consistent across training and scale</em>, NeurIPS.</li>
+<li>Arora, Jurafsky and Potts (2024), <em>CausalGym: benchmarking causal interpretability methods on linguistic tasks</em>, ACL.</li>
+<li>Biderman et al. (2023), <em>Pythia: a suite for analyzing large language models across training and scaling</em>, ICML.</li>
+</ul>
+<p class="note">Going further: the articles on training dynamics on <a href="https://learnmechinterp.com/topics/">Learn MI</a>, and the grokking exercises in <a href="https://learn.arena.education">ARENA</a> chapter 1 for a mechanism you can follow through training in full.</p>
+</section>

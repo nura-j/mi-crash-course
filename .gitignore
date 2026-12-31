@@ -9,3 +9,4 @@ syllabus/*.fls
 syllabus/*.log
 syllabus/*.out
 syllabus/syllabus.pdf
+.ipynb_checkpoints/

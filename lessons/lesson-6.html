@@ -201,10 +201,252 @@ table.compare .ours { background: var(--navy-tint); }
 table.wide-l { min-width: 980px; }
 .home { max-width: 1040px; }
 .home .prose, .home .lede { max-width: 68ch; }
+.out.text { white-space: pre; overflow-x: auto; }
+.figure img { display: block; width: 100%; height: auto; background: #FFFFFF; }
+figure.figure { margin: 0; }
+.figure figcaption { font-family: var(--sans); font-size: 0.84rem; color: var(--muted); padding-top: 8px; }
 .check { list-style: none; padding-left: 0; }
 .check li { padding-left: 1.6em; position: relative; }
 .check li::before { content: ""; position: absolute; left: 0; top: 0.45em; width: 0.8em; height: 0.8em; border: 1.5px solid var(--teal); }
-</style></head><body><div class="topbar"><div class="topbar-in"><a class="brand" href="../index.html">MI Crash Course</a><div class="toplinks"><a href="../index.html#lessons">Lessons</a><a href="../syllabus.html">Syllabus</a><a href="../lessons/lesson-0.html">Start</a></div></div></div><div class="shell"><aside class="side" aria-label="Lessons"><nav><a href="../index.html"><span class="n">&#183;</span><span>Course home</span></a><a href="../syllabus.html"><span class="n">&#183;</span><span>Syllabus</span></a><div class="grp">Before you start</div><a href="lesson-0.html"><span class="n">0</span><span>The transformer as interpretability sees it</span></a><div class="grp">Lessons</div><a href="lesson-1.html"><span class="n">1</span><span>Reading a model&#x27;s prediction</span></a><a href="lesson-2.html"><span class="n">2</span><span>Probing</span></a><a href="lesson-3.html"><span class="n">3</span><span>Activation patching</span></a><a href="lesson-4.html"><span class="n">4</span><span>Circuits, and how to evaluate them</span></a><a href="lesson-5.html"><span class="n">5</span><span>Sparse autoencoders</span></a><a href="lesson-6.html" aria-current="page"><span class="n">6</span><span>Feature circuits and attribution graphs</span></a><a href="lesson-7.html"><span class="n">7</span><span>Steering</span></a><a href="lesson-8.html"><span class="n">8</span><span>Mechanisms over training</span></a><div class="grp">After the lessons</div><a href="lesson-9.html"><span class="n">9</span><span>Tricks and tips</span></a></nav></aside><main><div class="view"><section class="lesson-top"><div class="eyebrow">Lesson 6 &#183; needs lessons 4 and 5</div><h1>Feature circuits and attribution graphs</h1><p class="lede">Build circuits out of features, measure what the dictionary misses, and read a published attribution graph.</p><div class="facts"><span><strong>25 min reading &#183; 2 short videos &#183; 30 min code</strong></span><span>Text and code, with short videos</span><span class="chip status">Outline &#183; full lesson in production</span></div><div class="actions"><span class="btn off" aria-disabled="true">Open in Colab (at launch)</span></div></section><section><h2>In this lesson</h2><ol class="outline-list prose"><li>6.1 Attribution patching on features <span class="min">&#183; 6 min &#183; short video</span></li><li>6.2 Error nodes: what the dictionary misses <span class="min">&#183; 6 min</span></li><li>6.3 Testing a feature circuit <span class="min">&#183; 6 min</span></li><li>6.4 Attribution graphs and replacement models <span class="min">&#183; 7 min &#183; short video</span></li></ol></section><section><h2>What you will run</h2><div class="stack-sm prose"><p class="case anchor"><span class="chip anchor">Main example</span> Rebuild part of the published agreement feature circuit in Pythia-70M, and measure how much of the effect runs through what the dictionary cannot explain.</p><p class="case contrast"><span class="chip contrast">Second case</span> The two-hop recall graph (Dallas, then Texas, then Austin), explored in the browser on Neuronpedia.</p></div><div class="breakit"><h3>Break it</h3><p>Compare the faithfulness of your feature circuit with the component circuit from lesson 4 at the same size.</p></div></section><section><h2>Further reading</h2><ul class="prose"><li>Marks et al. (2025), Sparse feature circuits: discovering and editing interpretable causal graphs in language models, ICLR.</li><li>Ameisen et al. (2025), Circuit tracing: revealing computational graphs in language models, Transformer Circuits Thread.</li><li>Lindsey et al. (2025), On the biology of a large language model, Transformer Circuits Thread.</li></ul></section><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="lesson-5.html"><span>Previous</span>5 &#183; Sparse autoencoders</a><a class="next" href="lesson-7.html"><span>Next</span>7 &#183; Steering</a></nav></div></main></div><script>(function () {
+</style></head><body><div class="topbar"><div class="topbar-in"><a class="brand" href="../index.html">MI Crash Course</a><div class="toplinks"><a href="../index.html#lessons">Lessons</a><a href="../syllabus.html">Syllabus</a><a href="../lessons/lesson-0.html">Start</a></div></div></div><div class="shell"><aside class="side" aria-label="Lessons"><nav><a href="../index.html"><span class="n">&#183;</span><span>Course home</span></a><a href="../syllabus.html"><span class="n">&#183;</span><span>Syllabus</span></a><div class="grp">Before you start</div><a href="lesson-0.html"><span class="n">0</span><span>The transformer as interpretability sees it</span></a><div class="grp">Lessons</div><a href="lesson-1.html"><span class="n">1</span><span>Reading a model&#x27;s prediction</span></a><a href="lesson-2.html"><span class="n">2</span><span>Probing</span></a><a href="lesson-3.html"><span class="n">3</span><span>Activation patching</span></a><a href="lesson-4.html"><span class="n">4</span><span>Circuits, and how to evaluate them</span></a><a href="lesson-5.html"><span class="n">5</span><span>Sparse autoencoders</span></a><a href="lesson-6.html" aria-current="page"><span class="n">6</span><span>Feature circuits and attribution graphs</span></a><a href="lesson-7.html"><span class="n">7</span><span>Steering</span></a><a href="lesson-8.html"><span class="n">8</span><span>Mechanisms over training</span></a><div class="grp">After the lessons</div><a href="lesson-9.html"><span class="n">9</span><span>Tricks and tips</span></a></nav></aside><main><div class="view"><section class="lesson-top">
+<div class="eyebrow">Lesson 6 &#183; needs lessons 4 and 5</div>
+<h1>Feature circuits and attribution graphs</h1>
+<p class="lede">Lesson 4 built a circuit out of heads and MLPs, and lesson 5 split activations into features. Put the two together and you get circuits made of features, which are easier to read. They also have a hole in them: the part of every activation that the dictionary does not explain. In this lesson you measure that hole, and then read a published attribution graph with it in mind.</p>
+<div class="facts"><span><strong>25 min</strong> reading</span><span><strong>2</strong> short videos, 9 min</span><span><strong>30 min</strong> notebook</span><span>Laptop CPU</span></div>
+<div class="actions"><a class="btn primary" href="https://colab.research.google.com/github/nura-j/mi-crash-course/blob/main/notebooks/06_feature_circuits.ipynb">Open in Colab</a><a class="btn secondary" href="../notebooks/06_feature_circuits.ipynb" download>Download notebook</a></div>
+<div class="otp" aria-label="On this page">
+<button type="button" data-jump="s61">6.1 Attribution patching on features</button>
+<button type="button" data-jump="s62">6.2 Error nodes: what the dictionary misses</button>
+<button type="button" data-jump="s63">6.3 Testing a feature circuit</button>
+<button type="button" data-jump="s64">6.4 Break it</button>
+<button type="button" data-jump="s65">6.5 Attribution graphs and replacement models</button>
+<button type="button" data-jump="s66">6.6 Check your understanding</button>
+<button type="button" data-jump="s67">6.7 Summary and further reading</button>
+</div>
+</section>
+
+<section class="lsec" id="s61">
+<h2><span class="sn">6.1</span>Attribution patching on features</h2>
+<div class="video"><div class="thumb"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8,5 19,12 8,19" fill="#FFFFFF"/></svg></div><div class="vt"><strong>Short video &#183; 4 min</strong><span>From 54 components to hundreds of thousands of latents, in the same backward pass. Not recorded yet; the text below covers the same ground.</span></div></div>
+<p class="prose">"MLP 4 matters for agreement" is true, and tells you little about what MLP 4 does. "A latent for plural nouns after <em>the</em> matters for agreement" says more. Marks et al. (2025) build <strong>feature circuits</strong> on this idea, and subject-verb agreement in Pythia-70M is one of their cases. This lesson is a reduced version of it. We use only the residual-stream SAEs, and only two token positions: the subject, and the last token before the verb.</p>
+<p class="prose">Every activation can be written as a sum: the active latents, each times its decoder direction, plus an <strong>error</strong>, whatever the SAE failed to reconstruct.</p>
+<pre class="code">pairs = ag.make_pairs(<span class="s">"pp"</span>, 100)
+good, bad = ag.answer_ids(model, pairs)
+clean, corrupt = ag.to_tokens(model, pairs), ag.to_tokens(model, pairs, <span class="s">"corrupt"</span>)
+metric = <span class="k">lambda</span> logits: ag.logit_diff(logits, good, bad).mean()
+
+@torch.no_grad()
+<span class="k">def</span> split(tokens):
+    <span class="s">"""For each place: activation x, latents f and error e, with x = decode(f) + e."""</span>
+    _, cache = model.run_with_cache(tokens, names_filter=<span class="k">lambda</span> n: n <span class="k">in</span> SITE)
+    out = {}
+    <span class="k">for</span> l, pos <span class="k">in</span> PLACES:
+        x = cache[SITE[l]][:, pos]
+        f = saes[l].encode(x)
+        out[l, pos] = (x, f, x - saes[l].decode(f))
+    <span class="k">return</span> out
+
+on_clean, on_corrupt = split(clean), split(corrupt)
+<span class="k">with</span> torch.no_grad():
+    clean_ld, corrupt_ld = metric(model(clean)).item(), metric(model(corrupt)).item()
+gap = clean_ld - corrupt_ld
+x, f, e = on_clean[1, SUBJECT]
+print(<span class="s">f"subject after layer 1: {(f &gt; 0).float().sum(-1).mean():.0f} latents active, error is {(e.norm(dim=-1) / x.norm(dim=-1)).mean():.0%} of the length"</span>)</pre>
+<div class="out text">subject after layer 1: 74 latents active, error is 35% of the length</div>
+<p class="prose">There are 32,768 latents at each of 11 places, far too many to patch one at a time. Attribution patching from lesson 4 handles this without extra cost. One backward pass gives the gradient at each place. The score of a latent is how much its value differs between the clean and the corrupted run, times how much the metric moves along its decoder direction.</p>
+<pre class="code">grads = {}
+<span class="k">def</span> keep_grad(resid, hook):
+    resid.requires_grad_(True)
+    resid.register_hook(<span class="k">lambda</span> g: grads.__setitem__(hook.name, g.detach()))
+    <span class="k">return</span> resid
+metric(model.run_with_hooks(corrupt, fwd_hooks=[(s, keep_grad) <span class="k">for</span> s <span class="k">in</span> SITE])).backward()
+
+latent_scores, error_scores = {}, {}
+<span class="k">for</span> l, pos <span class="k">in</span> PLACES:
+    g = grads[SITE[l]][:, pos]  <span class="c"># [sentence, d_model]</span>
+    (_, f1, e1), (_, f0, e0) = on_clean[l, pos], on_corrupt[l, pos]
+    latent_scores[l, pos] = ((f1 - f0) * (g @ saes[l].W_dec.T)).sum(0) / gap  <span class="c"># one score per latent</span>
+    error_scores[l, pos] = ((e1 - e0) * g).sum().item() / gap  <span class="c"># one score for the error</span>
+
+nodes = [(latent_scores[place][i].item(), place, i) <span class="k">for</span> place <span class="k">in</span> PLACES <span class="k">for</span> i <span class="k">in</span> latent_scores[place].abs().topk(400).indices.tolist()]
+nodes.sort(key=<span class="k">lambda</span> node: -node[0])  <span class="c"># most helpful first</span>
+where = {SUBJECT: <span class="s">"subject"</span>, LAST: <span class="s">"last"</span>}
+print(<span class="s">"estimated recovery of the best single latents:"</span>)
+<span class="k">for</span> score, (l, pos), i <span class="k">in</span> nodes[:12]:
+    print(<span class="s">f"  after layer {l}, {where[pos]:7} latent {i:5}  {score:+.2f}"</span>)</pre>
+<div class="out text">estimated recovery of the best single latents:
+  after layer 5, last    latent 28507  +0.20
+  after layer 4, subject latent 11586  +0.13
+  after layer 4, subject latent 10848  +0.12
+  after layer 4, last    latent 14719  +0.11
+  after layer 3, subject latent  8437  +0.11
+  after layer 4, subject latent 26914  +0.11
+  after layer 4, subject latent  8913  +0.10
+  after layer 2, subject latent 14779  +0.10
+  after layer 1, subject latent 15769  +0.08
+  after layer 5, last    latent   295  +0.07
+  after layer 5, last    latent  3036  +0.05
+  after layer 3, subject latent 31344  +0.05</div>
+<p class="prose">You have met some of these. Latent 15769 after layer 1 is the "plural noun after <em>the</em>" latent from lesson 5. At the subject, one or two latents per layer carry a good part of the number, and at the last position a different set takes over after layers 4 and 5. This is the same path you saw in lessons 3 and 4, from the subject to the end of the sentence, now with candidate meanings attached. No single latent dominates: the best one has an estimated recovery of 0.20, where head 5.5 had 0.80.</p>
+</section>
+
+<section class="lsec" id="s62">
+<h2><span class="sn">6.2</span>Error nodes: what the dictionary misses</h2>
+<p class="prose">The error is easy to forget, because it has no label and no dashboard. But if you leave it out, the model you analyse is not the model you started with. So Marks et al. put it into the circuit as a node of its own at every place, an <strong>error node</strong>. It can be scored and ablated like a latent. It cannot be interpreted.</p>
+<p class="prose">How much of the effect runs through it? Estimates can mislead, so we patch for real. At each place, copy the whole clean vector, only the part made of latents, or only the error.</p>
+<pre class="code">@torch.no_grad()
+<span class="k">def</span> patch_part(l, pos, part):
+    (x1, _, e1), (x0, _, e0) = on_clean[l, pos], on_corrupt[l, pos]
+    change = {<span class="s">"all"</span>: x1 - x0, <span class="s">"error"</span>: e1 - e0, <span class="s">"latents"</span>: (x1 - e1) - (x0 - e0)}[part]
+    <span class="k">def</span> hook_fn(resid, hook):
+        resid[:, pos] += change
+        <span class="k">return</span> resid
+    <span class="k">return</span> (metric(model.run_with_hooks(corrupt, fwd_hooks=[(SITE[l], hook_fn)])).item() - corrupt_ld) / gap
+
+rows = {place: [patch_part(*place, part) <span class="k">for</span> part <span class="k">in</span> (<span class="s">"all"</span>, <span class="s">"latents"</span>, <span class="s">"error"</span>)] <span class="k">for</span> place <span class="k">in</span> PLACES}
+print(<span class="s">"place                 whole vector   latents only   error only   error share (estimated)"</span>)
+<span class="k">for</span> (l, pos), (whole, latents, error) <span class="k">in</span> rows.items():
+    share = error_scores[l, pos] / (error_scores[l, pos] + latent_scores[l, pos].sum().item())
+    print(<span class="s">f"layer {l}, {where[pos]:9} {whole:14.2f} {latents:14.2f} {error:12.2f} {share:14.0%}"</span>)</pre>
+<div class="out text">place                 whole vector   latents only   error only   error share (estimated)
+layer 0, subject             1.17           1.10         0.05             1%
+layer 1, subject             1.14           0.90         0.23            23%
+layer 2, subject             0.90           0.70         0.18            25%
+layer 3, subject             0.88           0.70         0.17            23%
+layer 4, subject             0.88           0.82         0.05             4%
+layer 0, last               -0.21          -0.20        -0.01             9%
+layer 1, last               -0.21          -0.18        -0.02            23%
+layer 2, last               -0.17          -0.14        -0.04            30%
+layer 3, last               -0.14          -0.13         0.01             8%
+layer 4, last                0.12          -0.08         0.19           306%
+layer 5, last                1.00           0.43         0.56            56%</div>
+<figure class="figure"><img src="figures/lesson6_error_figure.png" alt="Recovery by layer at two positions. At the subject, latents alone recover 0.70 to 1.10 and the error alone at most 0.23. At the last position after layer 5, latents alone recover 0.43 and the error alone 0.56."><figcaption>Recovery from patching the whole vector, only the latents, or only the error, 100 <code>pp</code> pairs.</figcaption></figure>
+<p class="prose"><strong>At the subject, the dictionary does well.</strong> The latents recover 0.70 to 1.10, and the error at most 0.23.</p>
+<p class="prose"><strong>At the last position, it does not.</strong> After layer 5, where head 5.5 has delivered the subject's number, the error alone recovers 0.56, more than all 32,768 latents together (0.43). After layer 4 the latents push slightly the wrong way (&#8722;0.08) and the error does all the useful work (0.19). Exactly where the answer is assembled, more than half of the effect is in the part nobody can read.</p>
+<p class="prose">The two parts add up to the whole after layer 5 (0.43 + 0.56 &#8776; 1.00), because only the final layer norm and the unembedding come after it. Earlier on they need not add up exactly, since later layers are not linear. The estimated shares mostly agree with the patches. The 306% after layer 4 is what a share looks like when the two parts have opposite signs. As in lesson 3, avoid reading effects as shares when they can cancel.</p>
+<p class="prose">In lesson 5 the SAE after layer 5 explained 85% of the variance, which sounds acceptable. The missing 15% holds more than half of what this behaviour needs.</p>
+</section>
+
+<section class="lsec" id="s63">
+<h2><span class="sn">6.3</span>Testing a feature circuit</h2>
+<p class="prose">A circuit needs the tests from lesson 4. Keep the top latents by estimated effect, ablate everything else, and measure faithfulness. We do it twice: with the error nodes kept in place, and with the error nodes ablated along with the rest.</p>
+<div class="out text">latents kept                    8    32   100   300  1000
+mean, errors kept            0.01  0.14  0.32  0.60  0.67    all latents 0.73
+mean, errors ablated         0.00  0.01  0.07  0.20  0.14    all latents -0.07
+resample, errors kept        0.01  0.04  0.29  0.59  0.74    all latents 0.69
+resample, errors ablated    -0.00  0.04  0.17  0.22  0.24    all latents -0.07</div>
+<figure class="figure"><img src="figures/lesson6_circuit_figure.png" alt="Faithfulness against the number of latents kept, from 8 to 1,000. With errors kept, both ablations rise to about 0.6 at 300 latents and about 0.7 at 1,000. With errors ablated, neither rises above 0.24."><figcaption>Feature circuits under two ablations, with and without the error nodes.</figcaption></figure>
+<p class="prose"><strong>With error nodes</strong>, 300 latents reach a faithfulness of about 0.6 and 1,000 reach about 0.7. That is close to the most this set-up allows. Keeping <em>every</em> latent gives 0.73 and 0.69, because we ablate the other token positions completely, including the preposition that carries part of the number.</p>
+<p class="prose"><strong>Without error nodes</strong>, no circuit gets past 0.24. Keeping all the latents gives &#8722;0.07. In other words, if the residual stream at these two positions is replaced by what the SAEs can express, layer after layer, agreement disappears. Each reconstruction loses a little, and the next layer works from the damaged version.</p>
+<p class="prose">This agrees with Marks et al., who report that removing the residual-stream error nodes severely disrupts the model.</p>
+</section>
+
+<section class="lsec" id="s64">
+<h2><span class="sn">6.4</span>Break it</h2>
+<div class="breakit"><h3>Two circuits of the same size</h3><ol>
+<li>Take your eight best latents. Compare their faithfulness with the eight components from lesson 4.</li>
+<li>Find the number of latents that matches the component circuit.</li>
+<li>Say what you would report about the feature circuit, in one sentence.</li>
+</ol></div>
+<div class="scroll"><table class="pair">
+<thead><tr><th>Circuit</th><th>Size</th><th>Mean ablation</th><th>Resample ablation</th></tr></thead>
+<tbody>
+<tr><td>Components (lesson 4)</td><td>8 of 54</td><td>0.88</td><td>0.74</td></tr>
+<tr><td>Latents, errors kept</td><td>8</td><td>0.01</td><td>0.01</td></tr>
+<tr><td>Latents, errors kept</td><td>100</td><td>0.32</td><td>0.29</td></tr>
+<tr><td>Latents, errors kept</td><td>1,000</td><td>0.67</td><td>0.74</td></tr>
+<tr><td>Latents, errors ablated</td><td>1,000</td><td>0.14</td><td>0.24</td></tr>
+</tbody></table></div>
+<p class="prose">At equal size there is no contest: eight latents retain almost nothing. It takes about 1,000 latents, <em>plus</em> all eleven error nodes, to match eight components under resample ablation, and under mean ablation even that falls short.</p>
+<p class="prose">Is the comparison fair? Not entirely. A head writes a 64-dimensional output at every position, and a latent is a single number at a single position. Our sentences also use many different nouns, and early layers represent each noun with its own latents. Marks et al. leave the first third of their circuit out of the test for this reason. They also include SAEs for attention and MLP outputs, and with those they find that about 100 nodes explain most of the behaviour in this model. Compared with <em>neurons</em>, which are also single numbers, their feature circuits are much smaller.</p>
+<p class="prose">So the two kinds of circuit answer different questions. The component circuit is compact and faithful, and says little about content. The feature circuit says what is represented, and needs many more parts and an unreadable remainder. A careful report names the remainder: <em>1,000 residual-stream latents and the error nodes retain 0.74 of agreement under resample ablation; without the error nodes they retain 0.24.</em></p>
+</section>
+
+<section class="lsec" id="s65">
+<h2><span class="sn">6.5</span>Attribution graphs and replacement models</h2>
+<div class="video"><div class="thumb"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8,5 19,12 8,19" fill="#FFFFFF"/></svg></div><div class="vt"><strong>Short video &#183; 5 min</strong><span>What is computed, what is copied, and what is left out. Not recorded yet; the text below covers the same ground.</span></div></div>
+<p class="prose">SAEs describe activations at one point. To describe the <em>steps</em> between points, Ameisen et al. (2025) train a different dictionary, a <strong>transcoder</strong>. It learns to imitate what an MLP does, from input to output, using sparse features. Replace every MLP by its transcoder and you have a <strong>replacement model</strong> whose computations are made of readable parts.</p>
+<p class="prose">The replacement model is not accurate enough on its own, so for each prompt it is patched up:</p>
+<ul class="prose">
+<li><strong>Error nodes</strong> are added wherever its output differs from the original model's, so that the final result matches exactly.</li>
+<li><strong>Attention patterns</strong> are copied from the original model on this prompt, and so are the layer-norm divisors.</li>
+</ul>
+<p class="prose">An <strong>attribution graph</strong> then shows how the pieces influence each other on this one prompt. Nodes are features, words, errors and outputs. The weight of an edge is the direct effect of one node on another. With attention patterns and divisors fixed, those direct effects are linear, so they can be computed exactly <em>for the patched-up model</em>.</p>
+<p class="prose">Read such a graph with three questions in mind.</p>
+<div class="scroll"><table class="pair">
+<thead><tr><th>Question</th><th>What the graph offers</th></tr></thead>
+<tbody>
+<tr><td>What was computed?</td><td>Direct effects between features, for one prompt, in the replacement model</td></tr>
+<tr><td>What was copied?</td><td>Attention patterns and layer-norm divisors. The graph can show <em>what</em> a head moved, but not <em>why</em> it looked there</td></tr>
+<tr><td>What was left out?</td><td>Error nodes, and everything removed when the graph was pruned to a readable size</td></tr>
+</tbody></table></div>
+<p class="prose">For our own case the second row matters a great deal. The heart of the agreement mechanism is that head 5.5 looks at the subject and not at the attractor. An attribution graph would take that as given.</p>
+<div class="tip contrast"><h4><span class="chip contrast">Second case</span> Dallas, Texas, Austin</h4><p><em>Fact: The capital of the state containing Dallas is</em> &#8594; <em>Austin</em>. To answer, a model could go in two steps: Dallas is in Texas, and the capital of Texas is Austin. Lindsey et al. (2025) trace this in Claude 3.5 Haiku. There is a public graph of almost the same prompt for a smaller open model, Gemma-2-2B. <a href="https://www.neuronpedia.org/gemma-2-2b/graph?slug=gemma-fact-dallas-austin">Open it on Neuronpedia</a> and follow the edges backwards from <em>Austin</em>. The notebook adds up the direct inputs for you.</p>
+<div class="out text">{'cross layer transcoder': 697, 'mlp reconstruction error': 137, 'embedding': 11, 'logit': 10} and 34801 edges
+direct inputs to Output " Austin" (p=0.450):
+       11.6  error nodes
+        6.6  Texas
+        5.2  unnamed features
+        4.7  the word' Dallas'
+        3.3  capital cities / say a capital city
+direct inputs to Texas:
+      241.3  the word' Dallas'
+      167.5  Texas
+       11.5  the word' state'
+        9.6  the word' The'
+        9.0  the word'Fact'</div>
+<p><strong>The two-step path is there.</strong> The word <em>Dallas</em> feeds a group of features labelled <em>Texas</em>, and <em>Texas</em> feeds the output <em>Austin</em>, together with a group for "say a capital city".</p>
+<p><strong>So is a shortcut.</strong> <em>Dallas</em> also has a direct edge to <em>Austin</em> (4.7), nearly as heavy as the input from the <em>Texas</em> group (6.6). The model partly reasons in two steps and partly just associates the two cities. Lindsey et al. report such a shortcut in their graph too.</p>
+<p><strong>The heaviest group has no name.</strong> Error nodes give the largest direct input of all (11.6). The two named groups on the clean path, <em>Texas</em> and <em>say a capital city</em>, together give 9.9.</p></div>
+<p class="prose">A graph describes the replacement model, so it is a hypothesis about the original. The authors test it by intervening on the real model. When they suppress the <em>Dallas</em> features, the <em>Texas</em> features weaken and the <em>capital</em> ones do not. When they replace the <em>Texas</em> features by <em>California</em> features taken from a prompt about Oakland, the model answers <em>Sacramento</em>. Georgia gives <em>Atlanta</em>, and even the Byzantine Empire gives <em>Constantinople</em>. This is steering, as in lesson 7, used as a test: if a middle step called <em>Texas</em> is really used, changing it should change the answer in a predictable way.</p>
+<p class="prose">They also say how often the method pays off. By their own account their graphs give satisfying insight for about a quarter of the prompts they tried, and the published examples are the successful ones.</p>
+</section>
+
+<section class="lsec" id="s66">
+<h2><span class="sn">6.6</span>Check your understanding</h2>
+<div class="quiz">
+<p><strong>1.</strong> A feature circuit of 300 latents has a faithfulness of 0.6 with error nodes kept, and 0.2 without. How should you describe it?</p>
+<div class="opts">
+<button type="button" id="q1a" data-ok="0" data-fb="No. Most of that score depends on the error nodes, which are not explained at all.">The 300 latents explain 60% of the behaviour.</button>
+<button type="button" id="q1b" data-ok="1" data-fb="Correct. Both numbers are needed, because the difference is the part that you cannot interpret.">The latents together with the unexplained error retain 0.6; the latents alone retain 0.2.</button>
+<button type="button" id="q1c" data-ok="0" data-fb="Too strong. The latents can be real parts of the mechanism even though they are not all of it.">The circuit is wrong, because the error nodes matter.</button>
+</div>
+<p class="fb" aria-live="polite"></p>
+</div>
+<div class="quiz">
+<p><strong>2.</strong> An attribution graph shows a strong path from <em>Dallas</em> through <em>Texas</em> to <em>Austin</em>. What is still needed to claim that the original model uses this step?</p>
+<div class="opts">
+<button type="button" id="q2a" data-ok="0" data-fb="More detail about the replacement model does not show that the original works the same way.">A larger graph with more nodes.</button>
+<button type="button" id="q2b" data-ok="0" data-fb="The probability says how confident the model is, not how it got there.">A higher probability for <em>Austin</em>.</button>
+<button type="button" id="q2c" data-ok="1" data-fb="Correct. The graph is computed on a replacement model. The authors ran this test, and the answer changed to the other state&#x27;s capital.">An intervention on the original model, such as swapping the <em>Texas</em> features for another state's.</button>
+</div>
+<p class="fb" aria-live="polite"></p>
+</div>
+<div class="quiz">
+<p><strong>3.</strong> Which part of the agreement mechanism could an attribution graph not explain, by construction?</p>
+<div class="opts">
+<button type="button" id="q3a" data-ok="0" data-fb="It could: words are nodes in the graph, and their edges to features are computed.">That the subject's number is present in the embedding.</button>
+<button type="button" id="q3b" data-ok="1" data-fb="Correct. Attention patterns are copied from the original model, so the graph takes them as given.">Why head 5.5 looks at the subject instead of the attractor.</button>
+<button type="button" id="q3c" data-ok="0" data-fb="It could: features of the MLP replacement have edges to the output.">That MLP outputs push towards <em>is</em> or <em>are</em>.</button>
+</div>
+<p class="fb" aria-live="polite"></p>
+</div>
+</section>
+
+<section class="lsec" id="s67">
+<h2><span class="sn">6.7</span>Summary and further reading</h2>
+<div class="summary">
+<div class="yes"><h4>What this lesson showed</h4><p>Agreement can be traced through SAE latents from the subject to the last position. At the subject the latents carry most of the effect. After the last layer the unexplained error carries more of it than all the latents, and without the error nodes no feature circuit passes 0.24.</p></div>
+<div class="no"><h4>What it did not show</h4><p>That feature circuits fail in general: we used one family of SAEs, only on the residual stream, at two positions. And nothing here explains why head 5.5 attends to the subject.</p></div>
+</div>
+<ul class="prose">
+<li>Marks, Rager, Michaud, Belinkov, Bau and Mueller (2025), <em>Sparse feature circuits: discovering and editing interpretable causal graphs in language models</em>, ICLR.</li>
+<li>Ameisen et al. (2025), <em>Circuit tracing: revealing computational graphs in language models</em>, Transformer Circuits Thread.</li>
+<li>Lindsey et al. (2025), <em>On the biology of a large language model</em>, Transformer Circuits Thread.</li>
+</ul>
+<p class="note">Going further: the articles on transcoders and attribution graphs on <a href="https://learnmechinterp.com/topics/">Learn MI</a>, and the feature-circuit exercises in <a href="https://learn.arena.education">ARENA</a> chapter 1.</p>
+</section>
+<nav class="pager" aria-label="Lesson navigation"><a class="prev" href="lesson-5.html"><span>Previous</span>5 &#183; Sparse autoencoders</a><a class="next" href="lesson-7.html"><span>Next</span>7 &#183; Steering</a></nav></div></main></div><script>(function () {
   document.addEventListener('click', function (e) {
     var j = e.target.closest('[data-jump]');
     if (j) { var t = document.getElementById(j.dataset.jump); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }

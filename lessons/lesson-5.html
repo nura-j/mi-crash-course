@@ -201,10 +201,239 @@ table.compare .ours { background: var(--navy-tint); }
 table.wide-l { min-width: 980px; }
 .home { max-width: 1040px; }
 .home .prose, .home .lede { max-width: 68ch; }
+.out.text { white-space: pre; overflow-x: auto; }
+.figure img { display: block; width: 100%; height: auto; background: #FFFFFF; }
+figure.figure { margin: 0; }
+.figure figcaption { font-family: var(--sans); font-size: 0.84rem; color: var(--muted); padding-top: 8px; }
 .check { list-style: none; padding-left: 0; }
 .check li { padding-left: 1.6em; position: relative; }
 .check li::before { content: ""; position: absolute; left: 0; top: 0.45em; width: 0.8em; height: 0.8em; border: 1.5px solid var(--teal); }
-</style></head><body><div class="topbar"><div class="topbar-in"><a class="brand" href="../index.html">MI Crash Course</a><div class="toplinks"><a href="../index.html#lessons">Lessons</a><a href="../syllabus.html">Syllabus</a><a href="../lessons/lesson-0.html">Start</a></div></div></div><div class="shell"><aside class="side" aria-label="Lessons"><nav><a href="../index.html"><span class="n">&#183;</span><span>Course home</span></a><a href="../syllabus.html"><span class="n">&#183;</span><span>Syllabus</span></a><div class="grp">Before you start</div><a href="lesson-0.html"><span class="n">0</span><span>The transformer as interpretability sees it</span></a><div class="grp">Lessons</div><a href="lesson-1.html"><span class="n">1</span><span>Reading a model&#x27;s prediction</span></a><a href="lesson-2.html"><span class="n">2</span><span>Probing</span></a><a href="lesson-3.html"><span class="n">3</span><span>Activation patching</span></a><a href="lesson-4.html"><span class="n">4</span><span>Circuits, and how to evaluate them</span></a><a href="lesson-5.html" aria-current="page"><span class="n">5</span><span>Sparse autoencoders</span></a><a href="lesson-6.html"><span class="n">6</span><span>Feature circuits and attribution graphs</span></a><a href="lesson-7.html"><span class="n">7</span><span>Steering</span></a><a href="lesson-8.html"><span class="n">8</span><span>Mechanisms over training</span></a><div class="grp">After the lessons</div><a href="lesson-9.html"><span class="n">9</span><span>Tricks and tips</span></a></nav></aside><main><div class="view"><section class="lesson-top"><div class="eyebrow">Lesson 5 &#183; needs lesson 2</div><h1>Sparse autoencoders</h1><p class="lede">Use a pretrained sparse autoencoder to find features, and test them against a plain probe.</p><div class="facts"><span><strong>25 min reading &#183; 3 short videos &#183; 30 min code</strong></span><span>Text and code, with short videos</span><span class="chip status">Outline &#183; full lesson in production</span></div><div class="actions"><span class="btn off" aria-disabled="true">Open in Colab (at launch)</span></div></section><section><h2>In this lesson</h2><ol class="outline-list prose"><li>5.1 Why directions are not neurons <span class="min">&#183; 4 min</span></li><li>5.2 What a sparse autoencoder learns <span class="min">&#183; 5 min &#183; short video</span></li><li>5.3 Reading a feature: examples, dashboards, effects <span class="min">&#183; 5 min &#183; short video</span></li><li>5.4 Evaluating a sparse autoencoder <span class="min">&#183; 5 min</span></li><li>5.5 Where they fail, and baselines that beat them <span class="min">&#183; 6 min &#183; short video</span></li></ol></section><section><h2>What you will run</h2><div class="stack-sm prose"><p class="case anchor"><span class="chip anchor">Main example</span> Find features for singular and plural subjects in Pythia-70M&#x27;s sparse autoencoders, and compare them with the probe direction from lesson 2.</p><p class="case contrast"><span class="chip contrast">Second case</span> First-letter spelling in GPT-2 small: look for feature absorption, where one feature silently takes over another&#x27;s job.</p></div><div class="breakit"><h3>Break it</h3><p>Pit a probe built on the best single feature against the plain probe from lesson 2, on sentence types neither was trained on.</p></div></section><section><h2>Further reading</h2><ul class="prose"><li>Bricken et al. (2023), Towards monosemanticity: decomposing language models with dictionary learning, Transformer Circuits Thread.</li><li>Chanin et al. (2024), A is for absorption: studying feature splitting and absorption in sparse autoencoders, arXiv.</li><li>Kantamneni et al. (2025), Are sparse autoencoders useful? A case study in sparse probing, ICML.</li></ul></section><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="lesson-4.html"><span>Previous</span>4 &#183; Circuits, and how to evaluate them</a><a class="next" href="lesson-6.html"><span>Next</span>6 &#183; Feature circuits and attribution graphs</a></nav></div></main></div><script>(function () {
+</style></head><body><div class="topbar"><div class="topbar-in"><a class="brand" href="../index.html">MI Crash Course</a><div class="toplinks"><a href="../index.html#lessons">Lessons</a><a href="../syllabus.html">Syllabus</a><a href="../lessons/lesson-0.html">Start</a></div></div></div><div class="shell"><aside class="side" aria-label="Lessons"><nav><a href="../index.html"><span class="n">&#183;</span><span>Course home</span></a><a href="../syllabus.html"><span class="n">&#183;</span><span>Syllabus</span></a><div class="grp">Before you start</div><a href="lesson-0.html"><span class="n">0</span><span>The transformer as interpretability sees it</span></a><div class="grp">Lessons</div><a href="lesson-1.html"><span class="n">1</span><span>Reading a model&#x27;s prediction</span></a><a href="lesson-2.html"><span class="n">2</span><span>Probing</span></a><a href="lesson-3.html"><span class="n">3</span><span>Activation patching</span></a><a href="lesson-4.html"><span class="n">4</span><span>Circuits, and how to evaluate them</span></a><a href="lesson-5.html" aria-current="page"><span class="n">5</span><span>Sparse autoencoders</span></a><a href="lesson-6.html"><span class="n">6</span><span>Feature circuits and attribution graphs</span></a><a href="lesson-7.html"><span class="n">7</span><span>Steering</span></a><a href="lesson-8.html"><span class="n">8</span><span>Mechanisms over training</span></a><div class="grp">After the lessons</div><a href="lesson-9.html"><span class="n">9</span><span>Tricks and tips</span></a></nav></aside><main><div class="view"><section class="lesson-top">
+<div class="eyebrow">Lesson 5 &#183; needs lesson 2</div>
+<h1>Sparse autoencoders</h1>
+<p class="lede">A probe finds a direction for a concept you already have in mind. A sparse autoencoder works the other way round: it splits the activations into thousands of candidate features, and you look for one that means something. In this lesson you find a feature that separates singular from plural subjects perfectly, and then you find out what it really responds to.</p>
+<div class="facts"><span><strong>25 min</strong> reading</span><span><strong>3</strong> short videos, 12 min</span><span><strong>30 min</strong> notebook</span><span>Laptop CPU, about 1 GB of downloads</span></div>
+<div class="actions"><a class="btn primary" href="https://colab.research.google.com/github/nura-j/mi-crash-course/blob/main/notebooks/05_saes.ipynb">Open in Colab</a><a class="btn secondary" href="../notebooks/05_saes.ipynb" download>Download notebook</a></div>
+<div class="otp" aria-label="On this page">
+<button type="button" data-jump="s51">5.1 Why directions are not neurons</button>
+<button type="button" data-jump="s52">5.2 What a sparse autoencoder learns</button>
+<button type="button" data-jump="s53">5.3 Reading a feature</button>
+<button type="button" data-jump="s54">5.4 Evaluating a sparse autoencoder</button>
+<button type="button" data-jump="s55">5.5 Where they fail, and baselines that beat them</button>
+<button type="button" data-jump="s56">5.6 Break it</button>
+<button type="button" data-jump="s57">5.7 Check your understanding</button>
+<button type="button" data-jump="s58">5.8 Summary and further reading</button>
+</div>
+</section>
+
+<section class="lsec" id="s51">
+<h2><span class="sn">5.1</span>Why directions are not neurons</h2>
+<p class="prose">The residual stream of Pythia-70M has 512 dimensions. It would be convenient if each of them stood for one thing, a plural dimension here and a past-tense dimension there. In general they do not. A single neuron or dimension typically responds to many unrelated things.</p>
+<p class="prose">One explanation is <strong>superposition</strong>. A model needs to keep track of far more features than it has dimensions. Most features are absent most of the time: few tokens are plural nouns, fewer are German, fewer still are part of a phone number. So the model can give each feature its own <em>direction</em>, let the directions overlap slightly, and rely on few of them being active at once. In a space of 512 dimensions there is room for a very large number of directions that are almost at right angles to each other.</p>
+<p class="prose">If this picture is right, looking at neurons one by one is the wrong way to read a model. The features are there, but they are not lined up with the axes.</p>
+</section>
+
+<section class="lsec" id="s52">
+<h2><span class="sn">5.2</span>What a sparse autoencoder learns</h2>
+<div class="video"><div class="thumb"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8,5 19,12 8,19" fill="#FFFFFF"/></svg></div><div class="vt"><strong>Short video &#183; 4 min</strong><span>From 512 mixed dimensions to 32,768 mostly silent latents. Not recorded yet; the text below covers the same ground.</span></div></div>
+<p class="prose">A <strong>sparse autoencoder</strong> (SAE) tries to recover those directions from activations alone. It is a small network with one hidden layer. It takes an activation vector, turns it into a much longer vector of <strong>latents</strong>, and rebuilds the original from them. Training asks for two things at once (Bricken et al. 2023):</p>
+<ul class="prose">
+<li><strong>Reconstruction:</strong> the rebuilt vector should be close to the original.</li>
+<li><strong>Sparsity:</strong> few latents should be active at a time.</li>
+</ul>
+<p class="prose">Each latent has a <em>decoder direction</em>, the vector it adds to the reconstruction when it is active. An activation is then explained as a short sum: this much of latent 15769, plus this much of latent 7749, and so on, plus whatever error remains.</p>
+<p class="prose">Nothing in this objective mentions meaning. The hope is that the cheapest sparse description of the activations uses the model's own features. That is why latents are <em>candidate</em> features: whether one stands for something is a separate question, which you have to test.</p>
+<p class="prose">Training an SAE takes many millions of activations. We load a set that was released with Marks et al. (2025), one for each layer of Pythia-70M.</p>
+<pre class="code">LAYER = 1
+SITE = <span class="s">f"blocks.{LAYER}.hook_resid_post"</span>  <span class="c"># the residual stream after layer 1</span>
+sae = SAE.from_pretrained(<span class="s">"pythia-70m-deduped-res-sm"</span>, SITE)  <span class="c"># Neuronpedia calls it 1-res-sm</span>
+print(<span class="s">f"{sae.cfg.d_in} dimensions in, {sae.cfg.d_sae} latents"</span>)
+
+_, cache = model.run_with_cache(ag.ANCHOR.clean)
+x = cache[SITE][0]  <span class="c"># [position, d_model]</span>
+latents = sae.encode(x)  <span class="c"># [position, 32768], almost all exactly zero</span>
+rebuilt = sae.decode(latents)
+<span class="k">for</span> word, f, a, b <span class="k">in</span> list(zip(model.to_str_tokens(ag.ANCHOR.clean), latents, x, rebuilt))[1:]:
+    print(<span class="s">f"{word:10} {int((f &gt; 0).sum()):4} latents active, relative error {(a - b).norm() / a.norm():.2f}"</span>)</pre>
+<div class="out text">512 dimensions in, 32768 latents
+The          67 latents active, relative error 0.32
+ key         77 latents active, relative error 0.30
+ to          63 latents active, relative error 0.39
+ the         48 latents active, relative error 0.23
+ cabinets    84 latents active, relative error 0.38</div>
+<p class="prose">On the word <em>cabinets</em>, 84 of 32,768 latents are active. The reconstruction misses by 38% of the vector's length, so 84 numbers do not capture everything that was there.</p>
+</section>
+
+<section class="lsec" id="s53">
+<h2><span class="sn">5.3</span>Reading a feature</h2>
+<div class="video"><div class="thumb"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8,5 19,12 8,19" fill="#FFFFFF"/></svg></div><div class="vt"><strong>Short video &#183; 4 min</strong><span>Top activations, dashboards, and a label that misleads. Not recorded yet; the text below covers the same ground.</span></div></div>
+<p class="prose">Which latents know whether the subject is singular or plural? Encode the lesson 2 training sentences and compare how often each latent fires on plural and on singular subjects.</p>
+<pre class="code">train = ag.make_pairs(<span class="s">"pp"</span>, 400, attractor=<span class="s">"both"</span>, nouns=<span class="s">"train"</span>, seed=1)
+test = ag.make_pairs(<span class="s">"pp"</span>, 200, attractor=<span class="s">"both"</span>, nouns=<span class="s">"test"</span>, seed=2)
+numbers = <span class="k">lambda</span> pairs: torch.tensor([p.subject_number <span class="k">for</span> p <span class="k">in</span> pairs])
+
+<span class="k">def</span> at_subject(pairs):
+    _, cache = model.run_with_cache(ag.to_tokens(model, pairs), names_filter=SITE)
+    <span class="k">return</span> cache[SITE][:, pairs[0].subject_pos]  <span class="c"># [sentence, d_model]</span>
+
+x_train, y_train = at_subject(train), numbers(train)
+active = (sae.encode(x_train) &gt; 0).float()
+gap = active[y_train == 1].mean(0) - active[y_train == 0].mean(0)  <span class="c"># firing rate on plural minus singular</span>
+top = gap.abs().topk(6).indices.tolist()
+
+number_direction = x_train[y_train == 1].mean(0) - x_train[y_train == 0].mean(0)
+number_direction /= number_direction.norm()  <span class="c"># the lesson 2 direction</span>
+decoder = sae.W_dec / sae.W_dec.norm(dim=-1, keepdim=True)
+print(<span class="s">"latent   fires on plural   fires on singular   cosine with the number direction"</span>)
+<span class="k">for</span> i <span class="k">in</span> top:
+    print(<span class="s">f"{i:6} {active[y_train == 1, i].mean():12.2f} {active[y_train == 0, i].mean():18.2f} {decoder[i] @ number_direction:20.2f}"</span>)
+BEST = top[0]</pre>
+<div class="out text">latent   fires on plural   fires on singular   cosine with the number direction
+ 15769         0.98               0.00                 0.57
+  7749         0.81               0.00                 0.53
+ 16025         0.26               0.74                -0.12
+  5573         0.47               0.00                 0.50
+ 10524         0.48               0.05                 0.29
+ 30269         0.12               0.55                -0.03</div>
+<p class="prose">Latent 15769 fires on 98% of the plural subjects and on none of the singular ones. The next one, 7749, fires on 81% and none. Their decoder directions point roughly the same way as the number direction from lesson 2 (cosines of 0.57 and 0.53; two random directions in this space would score close to 0).</p>
+<p class="prose">It is tempting to stop here and call 15769 "the plural feature". First, read it. There are three common ways.</p>
+<p class="prose"><strong>Top activations.</strong> Find the tokens in ordinary text where the latent is most active. The notebook uses sentences from Wikipedia.</p>
+<div class="out text">latent 15769 fires on 149 tokens of ordinary text; strongest:
+  1.55   the Indian Ocean from the &gt;&gt;ports&lt;&lt;
+  1.51   a ride back to the &gt;&gt;pits&lt;&lt;
+  1.48   a 2006 guide to the &gt;&gt;churches&lt;&lt;
+  1.47  It was based on the &gt;&gt;agreements&lt;&lt;
+  1.33   analysis, to discover the &gt;&gt;stresses&lt;&lt;
+  1.28  On this occasion the &gt;&gt;conditions&lt;&lt;
+  1.20  , and design of the &gt;&gt;horses&lt;&lt;
+  1.16   of Western Australia, the &gt;&gt;colonies&lt;&lt;</div>
+<p class="prose"><strong>Dashboards.</strong> <a href="https://www.neuronpedia.org/pythia-70m-deduped/1-res-sm/15769">Neuronpedia</a> shows the same kind of list from a larger corpus, together with a label written by a language model. When we looked, the label for this latent was <em>terms related to formal proceedings and documentation</em>. Its examples included <em>the documents</em>, <em>the conferences</em>, <em>the deliveries</em> and <em>the canals</em>. Compare the label with the examples and decide which you believe.</p>
+<p class="prose"><strong>Effect on the output.</strong> The decoder direction can be sent through the unembedding, as in lesson 1.</p>
+<pre class="code">effect = decoder[BEST] @ model.W_U  <span class="c"># direct effect of the decoder direction on the logits</span>
+print(<span class="s">"pushed up:"</span>, [model.to_string(i) <span class="k">for</span> i <span class="k">in</span> effect.topk(8).indices])
+is_id, are_id = model.to_single_token(<span class="s">" is"</span>), model.to_single_token(<span class="s">" are"</span>)
+print(<span class="s">f"' are' minus ' is': {effect[are_id] - effect[is_id]:+.2f} (spread over all tokens: {effect.std():.2f})"</span>)</pre>
+<div class="out text">pushed up: ['creen', 'helf', 'heet', 'hell', 'olve', 'pace', 'ource', ' themselves']
+' are' minus ' is': +1.40 (spread over all tokens: 0.49)</div>
+<p class="prose">The top of the list is mostly fragments of words, with <em>themselves</em> among them. More useful for us: the latent favours <em>are</em> over <em>is</em> by 1.40, almost three times the spread over all tokens.</p>
+<p class="prose">Look at the Wikipedia list again before you read on. All eight nouns are plural. What else do they have in common?</p>
+</section>
+
+<section class="lsec" id="s54">
+<h2><span class="sn">5.4</span>Evaluating a sparse autoencoder</h2>
+<p class="prose">A latent can look convincing while the SAE as a whole misses much of what the model does. Four numbers describe the whole dictionary.</p>
+<ul class="prose">
+<li><strong>L0:</strong> how many latents are active per token. Lower means sparser.</li>
+<li><strong>Explained variance:</strong> how much of the variation in the activations the reconstruction keeps.</li>
+<li><strong>Loss when spliced in:</strong> replace the real activations by the reconstructions, let the model continue, and see how much worse it predicts text.</li>
+<li><strong>Your own metric when spliced in:</strong> the same test on the behaviour you study.</li>
+</ul>
+<div class="out text">after      L0   explained    loss           agreement logit     silent on
+layer           variance     with SAE       diff. with SAE      this text
+0         66   0.89         5.32 (+0.14)   2.52                73%
+1         61   0.84         5.39 (+0.21)   2.09                71%
+2        105   0.98         5.52 (+0.34)   1.66                77%
+3         69   0.98         5.49 (+0.31)   1.91                82%
+4         63   0.95         5.41 (+0.23)   2.33                79%
+5         69   0.85         5.54 (+0.36)   1.09                67%
+unchanged model: loss 5.18, agreement logit difference 2.50</div>
+<p class="prose">The SAEs look good by explained variance, 0.98 after layers 2 and 3. The last two tests are harsher. After layer 2 the reconstruction keeps 98% of the variance, yet the agreement logit difference falls from 2.50 to 1.66. The 2% that is lost contains something agreement needs. High explained variance does not mean that what matters to you has survived. (These losses are high in general, because the test uses short, isolated sentences.)</p>
+<p class="prose">The last column shows how many latents never fired on these 100 sentences: between 67% and 82%. Most of them are just rare. A latent that never fires on <em>any</em> text is called <strong>dead</strong>, and deciding that takes a much larger sample than ours.</p>
+</section>
+
+<section class="lsec" id="s55">
+<h2><span class="sn">5.5</span>Where they fail, and baselines that beat them</h2>
+<div class="video"><div class="thumb"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8,5 19,12 8,19" fill="#FFFFFF"/></svg></div><div class="vt"><strong>Short video &#183; 4 min</strong><span>Splitting, absorption, and a plain probe as the opponent. Not recorded yet; the text below covers the same ground.</span></div></div>
+<p class="prose">Known failure modes fall into a few types.</p>
+<ul class="prose">
+<li><strong>Feature splitting:</strong> one concept is divided over several latents, often by context.</li>
+<li><strong>Feature absorption</strong> (Chanin et al. 2024): a general latent goes silent on some examples, because a more specific latent has taken over its job there.</li>
+<li><strong>Dead latents:</strong> part of the dictionary is never used.</li>
+<li><strong>Error:</strong> what the latents do not capture at all. Lesson 6 deals with this.</li>
+</ul>
+<p class="prose">They share one consequence: a latent can look like a concept and still miss many instances of it, without any warning. That makes a baseline essential, and the obvious baseline is a plain probe. Kantamneni et al. (2025) compared SAE-based probes with ordinary ones over many tasks and found that the SAEs did not give a consistent advantage.</p>
+<div class="tip contrast"><h4><span class="chip contrast">Second case</span> First letters in GPT-2 small</h4><p>The standard example of absorption is spelling. A latent for "starts with S" fires on most words with S, but not on a few, where a latent for one particular word fires instead. We looked for this in GPT-2 small with the <code>gpt2-small-res-jb</code> SAEs, on 3,000 words inside a spelling prompt.</p>
+<div class="out text">starts with 's': best latent 18821, precision 0.16, recall 0.33
+starts with 'c': best latent 22318, precision 0.85, recall 0.15
+starts with 'p': best latent 11282, precision 0.86, recall 0.10
+starts with 'd': best latent 19240, precision 0.80, recall 0.18
+starts with 'g': best latent 19747, precision 0.56, recall 0.22
+starts with 'u': best latent 15917, precision 0.37, recall 0.31</div>
+<p>We did not find it, for a simple reason: there is no "starts with S" latent to begin with. For each letter, the best latent is either imprecise or, when it is precise, fires on only 10 to 18% of the words. A general feature that is not there cannot be absorbed. Our technical checks gave the same answer for 20 letters and five layers.</p>
+<p>Chanin et al. show the effect in a larger model, Gemma-2-2B, and you can inspect their example in the browser. Latent <a href="https://www.neuronpedia.org/gemma-2-2b/3-gemmascope-res-16k/6510">6510</a> after layer 3 follows words that start with S. It is silent on <em>short</em>, where latent <a href="https://www.neuronpedia.org/gemma-2-2b/3-gemmascope-res-16k/1085">1085</a> fires instead.</p></div>
+</section>
+
+<section class="lsec" id="s56">
+<h2><span class="sn">5.6</span>Break it</h2>
+<div class="breakit"><h3>Does the latent beat a plain probe?</h3><ol>
+<li>Take the best latent, the difference-of-means probe and a logistic regression, all chosen on <code>pp</code> sentences with training nouns.</li>
+<li>Test all three on unseen nouns, then on relative clauses.</li>
+<li>Every sentence so far starts with <em>The</em>. Now try <em>My keys</em>, <em>Some keys</em>, <em>No keys</em> and <em>Other keys</em>. Predict what the latent does.</li>
+</ol></div>
+<div class="out text">accuracy                       pp  across_rc  within_rc    The ...     My ...   Some ...     No ...  Other ...
+best latent                  1.00       1.00       0.98       1.00       0.95       0.53       0.50       0.55
+difference of means          1.00       1.00       1.00       1.00       0.99       0.97       1.00       0.97
+logistic regression          1.00       1.00       1.00       1.00       1.00       1.00       1.00       1.00</div>
+<figure class="figure"><img src="figures/lesson5_held_out_figure.png" alt="Accuracy of three readers on eight test sets. All three are near 1.00 on pp, across_rc, within_rc, The and My. On Some, No and Other the latent falls to between 0.50 and 0.55, while both probes stay at 0.97 or above."><figcaption>To the right of the line, only the word before the noun changes.</figcaption></figure>
+<p class="prose">On the three templates the latent is as good as the probes, with unseen nouns and new constructions. If we had stopped there, we would have reported a plural feature. After <em>Some</em>, <em>No</em> and <em>Other</em> it drops to chance, while both probes stay at 0.97 or better.</p>
+<p class="prose">This is what the Wikipedia list was showing: <em>the ports</em>, <em>the pits</em>, <em>the churches</em>. Latent 15769 responds to plural nouns after <em>the</em>, and after <em>my</em>, but not to plural nouns in general. Our dataset could not reveal this, because every sentence in it starts with <em>The</em>. The automatic label did not reveal it either.</p>
+<p class="prose">Something else must fire after <em>No</em>:</p>
+<pre class="code">x_no, y_no = data[<span class="s">"No ..."</span>]
+fires = (sae.encode(x_no) &gt; 0).float()
+split = fires[y_no == 1].mean(0) - fires[y_no == 0].mean(0)
+second = split.argmax().item()
+print(<span class="s">f"best latent after 'No': {second}; accuracy there {((fires[:, second] &gt; 0) == (y_no == 1)).float().mean():.2f}"</span>)
+x_the, y_the = data[<span class="s">"The ..."</span>]
+print(<span class="s">f"the same latent after 'The': {((sae.encode(x_the)[:, second] &gt; 0) == (y_the == 1)).float().mean():.2f}"</span>)</pre>
+<div class="out text">best latent after 'No': 7749; accuracy there 0.96
+the same latent after 'The': 0.85</div>
+<p class="prose">It is latent 7749, the second one on our first list. So the SAE has split "plural noun" by context. This is not a mistake of the SAE in its own terms, since <em>the keys</em> and <em>no keys</em> are different inputs. But if you want to detect plural nouns, a probe trained on 400 sentences does better than any single latent.</p>
+<p class="prose">Finally, does the model depend on the latent? Switch it off at the subject, and compare with erasing the number direction from lesson 2.</p>
+<div class="out text">                                     accuracy  singular subjects  plural subjects
+unchanged:                           1.00      +2.98              +2.19
+best latent switched off:            0.99      +2.98              +1.53
+six best latents switched off:       0.95      +2.97              +1.13
+number direction erased (lesson 2):  0.50      +1.19              -1.34</div>
+<p class="prose">Switching off latent 15769 weakens agreement for plural subjects, from 2.19 to 1.53, and leaves singular subjects alone, as it should, since the latent is silent on them. Switching off all six latents goes a little further (1.13). Erasing the single number direction reverses the plural sentences (&#8722;1.34) and takes accuracy to 0.50. The latents are used, but each carries only part of the number information.</p>
+</section>
+
+<section class="lsec" id="s57">
+<h2><span class="sn">5.7</span>Check your understanding</h2>
+<div class="quiz">
+<p><strong>1.</strong> A latent fires on 98% of plural subjects and 0% of singular ones in your dataset. What may you conclude?</p>
+<div class="opts">
+<button type="button" id="q1a" data-ok="0" data-fb="Not shown. This latent failed on Some keys. The dataset only contained nouns after The.">The model has a plural feature, and this is it.</button>
+<button type="button" id="q1b" data-ok="1" data-fb="Correct. Anything beyond the dataset needs a test on inputs that differ from it.">In this dataset, the latent separates plural from singular subjects.</button>
+<button type="button" id="q1c" data-ok="0" data-fb="Not shown. That needs an intervention. Switching the latent off weakened agreement but did not remove it.">The latent causes plural agreement.</button>
+</div>
+<p class="fb" aria-live="polite"></p>
+</div>
+<div class="quiz">
+<p><strong>2.</strong> An SAE explains 98% of the variance after layer 2, and your metric falls by a third when you splice it in. What is the best reading?</p>
+<div class="opts">
+<button type="button" id="q2a" data-ok="0" data-fb="Unlikely. The same metric is stable across the lessons, and the loss on ordinary text rises as well.">The metric is too noisy to use.</button>
+<button type="button" id="q2b" data-ok="1" data-fb="Correct. Variance measures size, not importance. Lesson 6 measures this missing part directly.">The small part the SAE misses matters for this behaviour.</button>
+<button type="button" id="q2c" data-ok="0" data-fb="Not shown. The number of latents does not tell you which information was lost.">The SAE has too many latents.</button>
+</div>
+<p class="fb" aria-live="polite"></p>
+</div>
+</section>
+
+<section class="lsec" id="s58">
+<h2><span class="sn">5.8</span>Summary and further reading</h2>
+<div class="summary">
+<div class="yes"><h4>What this lesson showed</h4><p>Two SAE latents carry much of the number information about subjects in our sentences, and the model uses them. The best one responds to plural nouns after words like <em>the</em> and <em>my</em>, not to plural nouns in general.</p></div>
+<div class="no"><h4>What it did not show</h4><p>That the SAE adds anything over a probe for this task: both probes did at least as well as the latent on every test, and far better on three. Nor that absorption happens in this GPT-2 SAE; we did not find it.</p></div>
+</div>
+<ul class="prose">
+<li>Bricken et al. (2023), <em>Towards monosemanticity: decomposing language models with dictionary learning</em>, Transformer Circuits Thread.</li>
+<li>Chanin et al. (2024), <em>A is for absorption: studying feature splitting and absorption in sparse autoencoders</em>, arXiv.</li>
+<li>Kantamneni, Engels, Rajamanoharan, Tegmark and Nanda (2025), <em>Are sparse autoencoders useful? A case study in sparse probing</em>, ICML.</li>
+<li>Marks et al. (2025), <em>Sparse feature circuits: discovering and editing interpretable causal graphs in language models</em>, ICLR. The source of these SAEs, and the subject of lesson 6.</li>
+</ul>
+<p class="note">Going further: to train an SAE yourself, see <a href="https://learn.arena.education">ARENA</a> section 1.3.3. SAE variants, transcoders and toy models of superposition are covered on <a href="https://learnmechinterp.com/topics/">Learn MI</a>.</p>
+</section>
+<nav class="pager" aria-label="Lesson navigation"><a class="prev" href="lesson-4.html"><span>Previous</span>4 &#183; Circuits, and how to evaluate them</a><a class="next" href="lesson-6.html"><span>Next</span>6 &#183; Feature circuits and attribution graphs</a></nav></div></main></div><script>(function () {
   document.addEventListener('click', function (e) {
     var j = e.target.closest('[data-jump]');
     if (j) { var t = document.getElementById(j.dataset.jump); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }

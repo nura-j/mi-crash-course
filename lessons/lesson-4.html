@@ -201,10 +201,305 @@ table.compare .ours { background: var(--navy-tint); }
 table.wide-l { min-width: 980px; }
 .home { max-width: 1040px; }
 .home .prose, .home .lede { max-width: 68ch; }
+.out.text { white-space: pre; overflow-x: auto; }
+.figure img { display: block; width: 100%; height: auto; background: #FFFFFF; }
+figure.figure { margin: 0; }
+.figure figcaption { font-family: var(--sans); font-size: 0.84rem; color: var(--muted); padding-top: 8px; }
 .check { list-style: none; padding-left: 0; }
 .check li { padding-left: 1.6em; position: relative; }
 .check li::before { content: ""; position: absolute; left: 0; top: 0.45em; width: 0.8em; height: 0.8em; border: 1.5px solid var(--teal); }
-</style></head><body><div class="topbar"><div class="topbar-in"><a class="brand" href="../index.html">MI Crash Course</a><div class="toplinks"><a href="../index.html#lessons">Lessons</a><a href="../syllabus.html">Syllabus</a><a href="../lessons/lesson-0.html">Start</a></div></div></div><div class="shell"><aside class="side" aria-label="Lessons"><nav><a href="../index.html"><span class="n">&#183;</span><span>Course home</span></a><a href="../syllabus.html"><span class="n">&#183;</span><span>Syllabus</span></a><div class="grp">Before you start</div><a href="lesson-0.html"><span class="n">0</span><span>The transformer as interpretability sees it</span></a><div class="grp">Lessons</div><a href="lesson-1.html"><span class="n">1</span><span>Reading a model&#x27;s prediction</span></a><a href="lesson-2.html"><span class="n">2</span><span>Probing</span></a><a href="lesson-3.html"><span class="n">3</span><span>Activation patching</span></a><a href="lesson-4.html" aria-current="page"><span class="n">4</span><span>Circuits, and how to evaluate them</span></a><a href="lesson-5.html"><span class="n">5</span><span>Sparse autoencoders</span></a><a href="lesson-6.html"><span class="n">6</span><span>Feature circuits and attribution graphs</span></a><a href="lesson-7.html"><span class="n">7</span><span>Steering</span></a><a href="lesson-8.html"><span class="n">8</span><span>Mechanisms over training</span></a><div class="grp">After the lessons</div><a href="lesson-9.html"><span class="n">9</span><span>Tricks and tips</span></a></nav></aside><main><div class="view"><section class="lesson-top"><div class="eyebrow">Lesson 4 &#183; needs lesson 3</div><h1>Circuits, and how to evaluate them</h1><p class="lede">Find the components behind a behaviour, and measure how faithful that circuit really is.</p><div class="facts"><span><strong>25 min reading &#183; 3 short videos &#183; 30 min code</strong></span><span>Text and code, with short videos</span><span class="chip status">Outline &#183; full lesson in production</span></div><div class="actions"><span class="btn off" aria-disabled="true">Open in Colab (at launch)</span></div></section><section><h2>In this lesson</h2><ol class="outline-list prose"><li>4.1 A circuit is defined relative to an ablation <span class="min">&#183; 5 min</span></li><li>4.2 Attribution patching: every component in one backward pass <span class="min">&#183; 6 min &#183; short video</span></li><li>4.3 Checking the ranking with real patching <span class="min">&#183; 4 min</span></li><li>4.4 Faithfulness, completeness and minimality <span class="min">&#183; 6 min &#183; short video</span></li><li>4.5 Why the same circuit gets different scores <span class="min">&#183; 5 min &#183; short video</span></li></ol></section><section><h2>What you will run</h2><div class="stack-sm prose"><p class="case anchor"><span class="chip anchor">Main example</span> Find the agreement circuit in Pythia-70M, score it under three kinds of ablation, then test it on relative-clause sentences.</p><p class="case contrast"><span class="chip contrast">Second case</span> Indirect object identification in GPT-2 small: run the same pipeline and compare with the published circuit.</p></div><div class="breakit"><h3>Break it</h3><p>Report how much the same circuit&#x27;s faithfulness moves between ablation types and between sentence types.</p></div></section><section><h2>Further reading</h2><ul class="prose"><li>Wang et al. (2023), Interpretability in the wild: a circuit for indirect object identification in GPT-2 small, ICLR.</li><li>Syed, Rager and Conmy (2024), Attribution patching outperforms automated circuit discovery, BlackboxNLP.</li><li>Miller, Chughtai and Saunders (2024), Transformer circuit faithfulness metrics are not robust, COLM.</li></ul></section><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="lesson-3.html"><span>Previous</span>3 &#183; Activation patching</a><a class="next" href="lesson-5.html"><span>Next</span>5 &#183; Sparse autoencoders</a></nav></div></main></div><script>(function () {
+</style></head><body><div class="topbar"><div class="topbar-in"><a class="brand" href="../index.html">MI Crash Course</a><div class="toplinks"><a href="../index.html#lessons">Lessons</a><a href="../syllabus.html">Syllabus</a><a href="../lessons/lesson-0.html">Start</a></div></div></div><div class="shell"><aside class="side" aria-label="Lessons"><nav><a href="../index.html"><span class="n">&#183;</span><span>Course home</span></a><a href="../syllabus.html"><span class="n">&#183;</span><span>Syllabus</span></a><div class="grp">Before you start</div><a href="lesson-0.html"><span class="n">0</span><span>The transformer as interpretability sees it</span></a><div class="grp">Lessons</div><a href="lesson-1.html"><span class="n">1</span><span>Reading a model&#x27;s prediction</span></a><a href="lesson-2.html"><span class="n">2</span><span>Probing</span></a><a href="lesson-3.html"><span class="n">3</span><span>Activation patching</span></a><a href="lesson-4.html" aria-current="page"><span class="n">4</span><span>Circuits, and how to evaluate them</span></a><a href="lesson-5.html"><span class="n">5</span><span>Sparse autoencoders</span></a><a href="lesson-6.html"><span class="n">6</span><span>Feature circuits and attribution graphs</span></a><a href="lesson-7.html"><span class="n">7</span><span>Steering</span></a><a href="lesson-8.html"><span class="n">8</span><span>Mechanisms over training</span></a><div class="grp">After the lessons</div><a href="lesson-9.html"><span class="n">9</span><span>Tricks and tips</span></a></nav></aside><main><div class="view"><section class="lesson-top">
+<div class="eyebrow">Lesson 4 &#183; needs lesson 3</div>
+<h1>Circuits, and how to evaluate them</h1>
+<p class="lede">Lesson 3 found single components that carry agreement. A circuit is a claim about a whole set of them: these parts do the job, the rest do not. In this lesson you find such a set cheaply, check it, and score it. Then you change how you score it, and the same circuit goes from 0.88 to &#8722;0.22.</p>
+<div class="facts"><span><strong>25 min</strong> reading</span><span><strong>3</strong> short videos, 12 min</span><span><strong>30 min</strong> notebook</span><span>Laptop CPU</span></div>
+<div class="actions"><a class="btn primary" href="https://colab.research.google.com/github/nura-j/mi-crash-course/blob/main/notebooks/04_circuits.ipynb">Open in Colab</a><a class="btn secondary" href="../notebooks/04_circuits.ipynb" download>Download notebook</a></div>
+<div class="otp" aria-label="On this page">
+<button type="button" data-jump="s41">4.1 A circuit is defined relative to an ablation</button>
+<button type="button" data-jump="s42">4.2 Attribution patching</button>
+<button type="button" data-jump="s43">4.3 Checking the ranking with real patching</button>
+<button type="button" data-jump="s44">4.4 Faithfulness, completeness and minimality</button>
+<button type="button" data-jump="s45">4.5 Break it</button>
+<button type="button" data-jump="s46">4.6 Check your understanding</button>
+<button type="button" data-jump="s47">4.7 Summary and further reading</button>
+</div>
+</section>
+
+<section class="lsec" id="s41">
+<h2><span class="sn">4.1</span>A circuit is defined relative to an ablation</h2>
+<p class="prose">A <strong>circuit</strong> is a subset of a model's components that is supposed to explain a behaviour. The word suggests a thing you could point at inside the network. It is safer to think of it as a claim with four parts:</p>
+<ul class="prose">
+<li>a <strong>behaviour</strong>, given by a dataset and a metric (here <code>pp</code> sentences and the logit difference);</li>
+<li>a set of <strong>components</strong> you keep, here chosen from 48 heads and 6 MLPs;</li>
+<li>an <strong>ablation</strong>, which says what happens to everything you do not keep;</li>
+<li>a <strong>score</strong>, which says how much of the behaviour is left.</li>
+</ul>
+<p class="prose">The third part is easy to forget. You cannot take a component out of a transformer the way you take a chip off a board. Something has to flow along that wire: zeros, an average, or the activation from another sentence. Each choice asks a different question, so "the circuit for agreement" means little until you name the ablation.</p>
+</section>
+
+<section class="lsec" id="s42">
+<h2><span class="sn">4.2</span>Attribution patching</h2>
+<div class="video"><div class="thumb"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8,5 19,12 8,19" fill="#FFFFFF"/></svg></div><div class="vt"><strong>Short video &#183; 4 min</strong><span>From one patch per component to one backward pass for all of them. Not recorded yet; the text below covers the same ground.</span></div></div>
+<p class="prose">In lesson 3 you ran the model once per component. That is fine for 54 components. It is slow for the thousands of heads and neurons of a larger model, and hopeless for the hundreds of thousands of features in lesson 6.</p>
+<p class="prose"><strong>Attribution patching</strong> estimates all the patches at once. Run the model on the corrupted sentence and ask, for each activation, how the metric would change if you nudged it. That is a gradient, and one backward pass gives it for every activation. Then multiply by how far the clean activation lies from the corrupted one:</p>
+<p class="prose"><strong>estimated effect = (clean activation &#8722; corrupted activation) &#183; gradient of the metric</strong></p>
+<p class="prose">This is a straight-line approximation. It is exact if the metric changes linearly between the two activations, and wrong to the extent that it curves.</p>
+<pre class="code"><span class="k">def</span> cache_with_grad(model, tokens, metric, sites):
+    <span class="s">"""Activations at the sites, and the gradient of the metric with respect to each of them."""</span>
+    acts, grads = {}, {}
+    <span class="k">def</span> save(act, hook):
+        acts[hook.name] = act.detach()
+        act.requires_grad_(True)
+        act.register_hook(<span class="k">lambda</span> g: grads.__setitem__(hook.name, g.detach()))
+        <span class="k">return</span> act
+    metric(model.run_with_hooks(tokens, fwd_hooks=[(s, save) <span class="k">for</span> s <span class="k">in</span> sites])).backward()
+    <span class="k">return</span> acts, grads
+
+<span class="k">def</span> attribution(model, clean, corrupt, metric, nodes, sites):
+    <span class="s">"""Linear estimate of the change in the metric when each node's clean output replaces its corrupted one."""</span>
+    <span class="k">with</span> torch.no_grad():
+        _, clean_cache = model.run_with_cache(clean, names_filter=<span class="k">lambda</span> n: n <span class="k">in</span> sites)
+    corrupt_acts, grads = cache_with_grad(model, corrupt, metric, sites)
+    scores = []
+    <span class="k">for</span> node <span class="k">in</span> nodes:
+        s = site(node)
+        product = (clean_cache[s] - corrupt_acts[s]) * grads[s]  <span class="c"># (new - old) times slope</span>
+        scores.append((product[:, :, node[2]] <span class="k">if</span> node[0] == <span class="s">"head"</span> <span class="k">else</span> product).sum().item())
+    <span class="k">return</span> torch.tensor(scores)
+
+pairs = ag.make_pairs(<span class="s">"pp"</span>, 100)
+good, bad = ag.answer_ids(model, pairs)
+clean, corrupt = ag.to_tokens(model, pairs), ag.to_tokens(model, pairs, <span class="s">"corrupt"</span>)
+metric = <span class="k">lambda</span> logits: ag.logit_diff(logits, good, bad).mean()
+
+<span class="k">with</span> torch.no_grad():
+    clean_ld, corrupt_ld = metric(model(clean)).item(), metric(model(corrupt)).item()
+estimate = attribution(model, clean, corrupt, metric, NODES, SITES) / (clean_ld - corrupt_ld)
+order = estimate.abs().argsort(descending=True)
+print(<span class="s">"top ten:"</span>, [<span class="s">f"{name(NODES[i])} {estimate[i]:+.2f}"</span> <span class="k">for</span> i <span class="k">in</span> order[:10]])</pre>
+<div class="out text">top ten: ['head 5.5 +0.80', 'MLP 0 +0.41', 'MLP 4 +0.36', 'head 4.0 +0.21', 'MLP 3 +0.19', 'MLP 1 +0.15', 'head 2.3 +0.15', 'MLP 5 +0.05', 'head 0.1 +0.05', 'MLP 2 -0.04']</div>
+<p class="prose">Two forward passes and one backward pass gave a score for every component. Head 5.5 comes first, as in lesson 3, and the other familiar names follow.</p>
+</section>
+
+<section class="lsec" id="s43">
+<h2><span class="sn">4.3</span>Checking the ranking with real patching</h2>
+<p class="prose">An approximation needs a check. Real patching on the top ten components costs ten forward passes, which is affordable even when patching everything is not. Our model is small, so the notebook patches all 54 and compares.</p>
+<pre class="code">@torch.no_grad()
+<span class="k">def</span> patch_node(model, node, run_on, cache, metric):
+    <span class="k">def</span> swap(act, hook):
+        <span class="k">if</span> node[0] == <span class="s">"head"</span>:
+            act[:, :, node[2]] = cache[hook.name][:, :, node[2]]
+            <span class="k">return</span> act
+        <span class="k">return</span> cache[hook.name]
+    <span class="k">return</span> metric(model.run_with_hooks(run_on, fwd_hooks=[(site(node), swap)])).item()
+
+<span class="k">with</span> torch.no_grad():
+    _, clean_cache = model.run_with_cache(clean, names_filter=<span class="k">lambda</span> n: n <span class="k">in</span> SITES)
+real = torch.tensor([(patch_node(model, n, corrupt, clean_cache, metric) - corrupt_ld) / (clean_ld - corrupt_ld) <span class="k">for</span> n <span class="k">in</span> NODES])
+
+print(<span class="s">"component  estimated  measured"</span>)
+<span class="k">for</span> i <span class="k">in</span> order[:10]:
+    print(<span class="s">f"{name(NODES[i]):9} {estimate[i]:9.2f} {real[i]:9.2f}"</span>)
+print(<span class="s">f"rank correlation over all 54 components: {spearmanr(estimate, real).statistic:.2f}"</span>)
+print(<span class="s">"ten largest by real patching that the estimate missed:"</span>,
+      [name(NODES[i]) <span class="k">for</span> i <span class="k">in</span> real.abs().topk(10).indices <span class="k">if</span> i <span class="k">not</span> <span class="k">in</span> order[:10]] <span class="k">or</span> <span class="s">"none"</span>)</pre>
+<div class="out text">component  estimated  measured
+head 5.5       0.80      0.80
+MLP 0          0.41      0.93
+MLP 4          0.36      0.41
+head 4.0       0.21      0.22
+MLP 3          0.19      0.23
+MLP 1          0.15      0.28
+head 2.3       0.15      0.23
+MLP 5          0.05      0.05
+head 0.1       0.05      0.06
+MLP 2         -0.04      0.01
+rank correlation over all 54 components: 0.91
+ten largest by real patching that the estimate missed: ['head 3.4']</div>
+<figure class="figure"><img src="figures/lesson4_verify_figure.png" alt="Scatter plot of estimated against measured recovery for 54 components. Most points lie on the diagonal. MLP 0 lies far below it, with a measured recovery of 0.93 and an estimate of 0.41."><figcaption>Each point is one component. On the diagonal the estimate is exact.</figcaption></figure>
+<p class="prose">For the heads the estimates are good, and exact to two decimals for head 5.5. The large error is <strong>MLP 0</strong>: measured 0.93, estimated 0.41. This is what a straight line misses. MLP 0 changes the subject's representation right at the start, every later layer reacts to that change, and the reactions are not linear. Early MLPs are the usual place for this failure, so always check them with a real patch.</p>
+<p class="prose">The ranking is still useful. The rank correlation is 0.91, and only one of the ten largest components was missed, head 3.4, whose real effect is small. The rule from this section: <strong>use attribution patching to choose what to test, and real patching to report it.</strong></p>
+</section>
+
+<section class="lsec" id="s44">
+<h2><span class="sn">4.4</span>Faithfulness, completeness and minimality</h2>
+<div class="video"><div class="thumb"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8,5 19,12 8,19" fill="#FFFFFF"/></svg></div><div class="vt"><strong>Short video &#183; 4 min</strong><span>Keeping a circuit, ablating the rest, and reading the score. Not recorded yet; the text below covers the same ground.</span></div></div>
+<p class="prose">You have a ranking. Keep the top components, ablate all the others, and measure what is left. We score it on a scale fixed by two runs: <strong>0</strong> is the logit difference with <em>every</em> component ablated, and <strong>1</strong> is the full model. The position of the circuit on that scale is its <strong>faithfulness</strong>.</p>
+<p class="prose">We use three ablations for the components outside the circuit.</p>
+<div class="scroll"><table class="pair">
+<thead><tr><th>Ablation</th><th>What replaces the output</th><th>What it asks</th></tr></thead>
+<tbody>
+<tr><td>Zero</td><td>zeros</td><td>Does the behaviour survive if the rest of the model goes silent?</td></tr>
+<tr><td>Mean</td><td>the average over 200 sentences of the same template, with all number combinations</td><td>Does it survive if the rest carries no information about <em>this</em> sentence?</td></tr>
+<tr><td>Resample</td><td>the output from the corrupted version of the same sentence</td><td>Does it survive if the rest argues for the <em>opposite</em> number?</td></tr>
+</tbody></table></div>
+<pre class="code">@torch.no_grad()
+<span class="k">def</span> reference(kind, pairs):
+    <span class="s">"""Replacement activations for every site, on sentences like ``pairs``."""</span>
+    <span class="k">if</span> kind == <span class="s">"resample"</span>:
+        _, cache = model.run_with_cache(ag.to_tokens(model, pairs, <span class="s">"corrupt"</span>), names_filter=<span class="k">lambda</span> n: n <span class="k">in</span> SITES)
+        <span class="k">return</span> {s: cache[s] <span class="k">for</span> s <span class="k">in</span> SITES}
+    others = ag.make_pairs(pairs[0].template, 200, attractor=<span class="s">"both"</span>, seed=99)  <span class="c"># all four number combinations</span>
+    _, cache = model.run_with_cache(ag.to_tokens(model, others), names_filter=<span class="k">lambda</span> n: n <span class="k">in</span> SITES)
+    <span class="k">return</span> {s: cache[s].mean(0, keepdim=True) * (kind == <span class="s">"mean"</span>) <span class="k">for</span> s <span class="k">in</span> SITES}
+
+@torch.no_grad()
+<span class="k">def</span> run_circuit(keep, pairs, replacement):
+    <span class="s">"""Mean logit difference when only the nodes in ``keep`` do their normal job."""</span>
+    kept = {(site(NODES[i]), NODES[i][2]) <span class="k">for</span> i <span class="k">in</span> keep}
+    <span class="k">def</span> ablate(act, hook):
+        new = replacement[hook.name].expand_as(act).clone()
+        <span class="k">if</span> <span class="s">"hook_z"</span> <span class="k">in</span> hook.name:
+            <span class="k">for</span> h <span class="k">in</span> range(8):
+                <span class="k">if</span> (hook.name, h) <span class="k">in</span> kept:
+                    new[:, :, h] = act[:, :, h]
+        <span class="k">elif</span> (hook.name, None) <span class="k">in</span> kept:
+            new = act
+        <span class="k">return</span> new
+    logits = model.run_with_hooks(ag.to_tokens(model, pairs), fwd_hooks=[(s, ablate) <span class="k">for</span> s <span class="k">in</span> SITES])
+    <span class="k">return</span> ag.logit_diff(logits, *ag.answer_ids(model, pairs)).mean().item()
+
+<span class="k">def</span> faithfulness(keep, pairs, replacement):
+    full, empty = run_circuit(range(54), pairs, replacement), run_circuit([], pairs, replacement)
+    <span class="k">return</span> (run_circuit(keep, pairs, replacement) - empty) / (full - empty)
+
+KINDS = [<span class="s">"zero"</span>, <span class="s">"mean"</span>, <span class="s">"resample"</span>]
+SIZES = [1, 2, 3, 5, 8, 12, 16, 24, 32, 40, 48, 54]
+ranked = estimate.argsort(descending=True).tolist()  <span class="c"># most helpful first</span>
+refs = {k: reference(k, pairs) <span class="k">for</span> k <span class="k">in</span> KINDS}
+<span class="k">for</span> k <span class="k">in</span> KINDS:
+    print(<span class="s">f"{k:9} logit difference with everything ablated: {run_circuit([], pairs, refs[k]):+.2f}, with nothing ablated: {run_circuit(range(54), pairs, refs[k]):+.2f}"</span>)
+curves = {k: [faithfulness(ranked[:n], pairs, refs[k]) <span class="k">for</span> n <span class="k">in</span> SIZES] <span class="k">for</span> k <span class="k">in</span> KINDS}
+<span class="k">for</span> k <span class="k">in</span> KINDS:
+    print(<span class="s">f"{k:9}"</span>, dict(zip(SIZES, [round(v, 2) <span class="k">for</span> v <span class="k">in</span> curves[k]])))</pre>
+<div class="out text">zero      logit difference with everything ablated: -0.10, with nothing ablated: +2.50
+mean      logit difference with everything ablated: -0.02, with nothing ablated: +2.50
+resample  logit difference with everything ablated: -2.64, with nothing ablated: +2.50
+zero      {1: -0.02, 2: -1.68, 3: -0.6, 5: -0.35, 8: -0.22, 12: -0.06, 16: -0.03, 24: -0.07, 32: -0.16, 40: 0.21, 48: -0.01, 54: 1.0}
+mean      {1: 0.01, 2: -0.02, 3: 0.33, 5: 0.44, 8: 0.88, 12: 1.04, 16: 1.11, 24: 1.1, 32: 1.1, 40: 1.06, 48: 0.89, 54: 1.0}
+resample  {1: 0.01, 2: -0.02, 3: 0.18, 5: 0.32, 8: 0.74, 12: 0.88, 16: 0.98, 24: 1.03, 32: 1.03, 40: 1.03, 48: 1.01, 54: 1.0}</div>
+<figure class="figure"><img src="figures/lesson4_faithfulness_figure.png" alt="Faithfulness against circuit size for three ablations. Under mean and resample ablation the curves climb to about 1 by 12 to 16 components. Under zero ablation the curve drops to minus 1.7 at size 2 and stays around zero until nearly all components are kept."><figcaption>The same nested circuits, scored under three ablations.</figcaption></figure>
+<p class="prose">Under mean and resample ablation the curves rise steeply. Eight components already give 0.88 and 0.74, and sixteen give about 1. Under zero ablation the same circuits score around 0 until nearly the whole model is back.</p>
+<p class="prose">Faithfulness is one of three tests that Wang et al. (2023) propose. The other two ask what faithfulness leaves open.</p>
+<ul class="prose">
+<li><strong>Completeness:</strong> did you miss anything? If you ablate the circuit and keep the rest, the behaviour should be gone.</li>
+<li><strong>Minimality:</strong> is everything in the circuit needed? Dropping any one member should hurt.</li>
+</ul>
+<pre class="code">SIZE = 8
+circuit = ranked[:SIZE]
+print(<span class="s">"circuit:"</span>, [name(NODES[i]) <span class="k">for</span> i <span class="k">in</span> circuit])
+
+rest = [i <span class="k">for</span> i <span class="k">in</span> range(54) <span class="k">if</span> i <span class="k">not</span> <span class="k">in</span> circuit]
+<span class="k">for</span> k <span class="k">in</span> KINDS:
+    print(<span class="s">f"{k:9} circuit alone {faithfulness(circuit, pairs, refs[k]):.2f}   everything except the circuit {faithfulness(rest, pairs, refs[k]):.2f}"</span>)
+
+whole = faithfulness(circuit, pairs, refs[<span class="s">"resample"</span>])
+print(<span class="s">"faithfulness lost when one member is dropped (resample ablation):"</span>)
+<span class="k">for</span> i <span class="k">in</span> circuit:
+    print(<span class="s">f"  without {name(NODES[i]):9} {whole - faithfulness([j for j in circuit if j != i], pairs, refs['resample']):+.2f}"</span>)</pre>
+<div class="out text">circuit: ['head 5.5', 'MLP 0', 'MLP 4', 'head 4.0', 'MLP 3', 'MLP 1', 'head 2.3', 'MLP 5']
+zero      circuit alone -0.22   everything except the circuit -0.09
+mean      circuit alone 0.88   everything except the circuit 0.00
+resample  circuit alone 0.74   everything except the circuit 0.01</div>
+<div class="out text">faithfulness lost when one member is dropped (resample ablation):
+  without head 5.5  +0.78
+  without MLP 0     +0.71
+  without MLP 4     +0.38
+  without head 4.0  +0.12
+  without MLP 3     +0.17
+  without MLP 1     +0.25
+  without head 2.3  +0.15
+  without MLP 5     +0.06</div>
+<p class="prose">Under mean and resample ablation the 46 components <em>outside</em> the circuit retain 0.00 and 0.01 of the behaviour, so nothing important seems to be hiding there. Dropping members one at a time costs between 0.06 (MLP 5) and 0.78 (head 5.5), so every member earns its place, though MLP 5 only just does.</p>
+<p class="prose">A score can also exceed 1. Under mean ablation, sixteen components reach 1.11. The circuit does <em>better</em> than the full model, because some of the ablated components work against the right answer. A faithfulness of 1 therefore does not mean "nothing is missing". Positive and negative omissions can cancel.</p>
+</section>
+
+<section class="lsec" id="s45">
+<h2><span class="sn">4.5</span>Break it</h2>
+<div class="video"><div class="thumb"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8,5 19,12 8,19" fill="#FFFFFF"/></svg></div><div class="vt"><strong>Short video &#183; 4 min</strong><span>One circuit, six scores. Not recorded yet; the text below covers the same ground.</span></div></div>
+<div class="breakit"><h3>How much does the score depend on you?</h3><ol>
+<li>Take the circuit of eight components. Compute its faithfulness under zero, mean and resample ablation.</li>
+<li>Repeat on relative-clause sentences (<em>The author that the guards like</em>), which played no part in choosing the circuit.</li>
+<li>Write the sentence you would put in a paper. What has to be in it?</li>
+</ol></div>
+<div class="out text">faithfulness of the same circuit of 8 components
+ablation    pp sentences   across_rc sentences
+zero           -0.22               0.09
+mean            0.88               0.95
+resample        0.74               0.80</div>
+<figure class="figure"><img src="figures/lesson4_breakit_figure.png" alt="Two panels of faithfulness against circuit size, for prepositional-phrase and relative-clause sentences. In both, mean and resample ablation climb to about 1, and zero ablation stays between minus 1.7 and 0.4 until the full model."><figcaption>Left: the sentences used to find the circuit. Right: relative clauses, which were not used.</figcaption></figure>
+<p class="prose"><strong>The ablation matters most.</strong> On the same sentences, the same eight components score 0.88, 0.74 or &#8722;0.22. Zero ablation gives a negative number: this circuit is "worse than nothing". Lesson 1 showed one reason. Setting outputs to zero changes the size of the residual stream and so the layer norm, and it puts the components you kept into a state they never see in training. The low score says more about the ablation than about the circuit.</p>
+<p class="prose"><strong>Mean and resample differ too</strong>, by 0.14. Resample ablation is stricter here, because the ablated components do not fall silent; they push for the wrong verb.</p>
+<p class="prose"><strong>The dataset matters less than expected.</strong> We planned this test to show the circuit failing on a new construction. It does not. Faithfulness on relative clauses is 0.95 and 0.80, slightly higher than on the sentences that were used to find it. The two constructions seem to share this circuit, at the level of whole heads and MLPs. Marks et al. (2025), who study the same model with SAE features (lesson 6), also find that the circuits for these two constructions overlap strongly.</p>
+<p class="prose">Miller, Chughtai and Saunders (2024) report the same kind of sensitivity for published circuits. The sentence for your paper needs the ablation, the metric, the dataset and the size: *eight components retain 0.74 of the logit difference under resample ablation on 100 <code>pp</code> pairs, and 0.80 on relative clauses.*</p>
+<div class="tip contrast"><h4><span class="chip contrast">Second case</span> Indirect object identification in GPT-2 small</h4><p><em>When Amy and David went to the garden, Amy gave a ball to</em> &#8594; <em>David</em>. Wang et al. (2023) describe a circuit of 26 heads for this task, found with a great deal of manual work. The notebook runs the attribution step from section 4.2 on all 144 heads, with sentences that use three unrelated names as the corruption.</p></div>
+<div class="out text">head 9.9  +1.11  name mover
+head 10.7  -0.70  negative name mover
+head 9.6  +0.31  name mover
+head 11.10 -0.24  negative name mover
+head 10.10 +0.15  backup name mover
+head 10.6  +0.14  backup name mover
+head 11.2  -0.14  backup name mover
+head 8.10 +0.10  S-inhibition
+head 10.0  +0.08  name mover
+head 7.9  +0.05  S-inhibition
+head 0.4  -0.05  not in the published circuit
+head 0.1  -0.04  duplicate token
+head 9.8  -0.03  not in the published circuit
+head 7.3  +0.03  S-inhibition
+head 10.1  +0.03  backup name mover
+13 of the top 15 are in the published circuit of 26 heads (144 heads in total)
+published heads that we missed: 8.6 5.5 5.8 5.9 6.9 0.10 3.0 2.2 4.11 9.0 9.7 10.2 11.9</div>
+<p class="prose">A few seconds of computation find 13 published heads among the top 15, including the three name movers that write the answer and both heads that push against it. Half of the published circuit is missing. The induction heads and the previous-token heads have small estimated effects here, and so do most of the duplicate-token heads. They act early and indirectly, through other heads, and the paper found them by tracing paths between heads. Our corruption matters as well: another one would highlight other heads. A ranking by total effect is a good start on a circuit, not a substitute for one.</p>
+<div class="tip"><h4>Methods we name but do not teach</h4><p><strong>Path patching</strong> changes the connection between two components instead of a whole output; Wang et al. (2023) used it for IOI. <strong>ACDC</strong> removes edges one by one and keeps those that matter. Syed et al. (2024) apply attribution patching to edges and report that it beats ACDC at recovering known circuits. <strong>Causal scrubbing</strong> tests a full hypothesis about what each part computes. The AutoCircuit library implements edge-level attribution patching if you want to go on.</p></div>
+</section>
+
+<section class="lsec" id="s46">
+<h2><span class="sn">4.6</span>Check your understanding</h2>
+<div class="quiz">
+<p><strong>1.</strong> A paper reports: "our circuit of ten heads is 90% faithful". Which missing detail matters most for comparing it with your own circuit?</p>
+<div class="opts">
+<button type="button" id="q1a" data-ok="0" data-fb="Useful, but in this lesson the scores moved by more than 1 for another reason.">The number of random seeds.</button>
+<button type="button" id="q1b" data-ok="1" data-fb="Correct. The same eight components scored 0.88, 0.74 and &#8722;0.22 under three ablations.">The ablation used for the components outside the circuit.</button>
+<button type="button" id="q1c" data-ok="0" data-fb="This helps to judge how impressive the result is, but the number itself cannot be interpreted without the ablation.">The size of the model.</button>
+</div>
+<p class="fb" aria-live="polite"></p>
+</div>
+<div class="quiz">
+<p><strong>2.</strong> Attribution patching gives MLP 0 a score of 0.41. Activation patching gives 0.93. What do you report?</p>
+<div class="opts">
+<button type="button" id="q2a" data-ok="1" data-fb="Correct. Attribution patching approximates the patching result. When you have both, the real patch is the measurement.">0.93, and that the estimate was too low for this component.</button>
+<button type="button" id="q2b" data-ok="0" data-fb="No. The gradient describes a tiny nudge. The patch is a large change, and the effect of MLP 0 is not linear in it.">0.41, because it uses gradients and so takes the whole network into account.</button>
+<button type="button" id="q2c" data-ok="0" data-fb="No. They are not two noisy measurements of the same thing. One is an approximation of the other.">The average of the two.</button>
+</div>
+<p class="fb" aria-live="polite"></p>
+</div>
+<div class="quiz">
+<p><strong>3.</strong> Keeping only sixteen components gives a faithfulness of 1.11 under mean ablation. What does that tell you?</p>
+<div class="opts">
+<button type="button" id="q3a" data-ok="0" data-fb="It can. The scale is fixed by the full model, and a subset of the model can prefer the right verb more strongly than the whole.">The calculation must be wrong, since faithfulness cannot exceed 1.</button>
+<button type="button" id="q3b" data-ok="0" data-fb="Not shown. Completeness needs its own test: ablate the circuit and see whether the behaviour disappears.">The circuit is complete.</button>
+<button type="button" id="q3c" data-ok="1" data-fb="Correct. Removing them leaves a stronger preference than the full model has.">Some of the ablated components normally push against the correct verb.</button>
+</div>
+<p class="fb" aria-live="polite"></p>
+</div>
+</section>
+
+<section class="lsec" id="s47">
+<h2><span class="sn">4.7</span>Summary and further reading</h2>
+<div class="summary">
+<div class="yes"><h4>What this lesson showed</h4><p>Eight of 54 components (heads 5.5, 4.0 and 2.3 and five MLPs) retain 0.74 to 0.88 of agreement under resample and mean ablation, on two constructions, and the other 46 retain almost nothing.</p></div>
+<div class="no"><h4>What it did not show</h4><p>That these eight components are <em>the</em> agreement circuit: under zero ablation the same set scores below zero. It also does not say what passes between the components, or what the information looks like (lessons 5 and 6).</p></div>
+</div>
+<ul class="prose">
+<li>Wang, Variengien, Conmy, Shlegeris and Steinhardt (2023), <em>Interpretability in the wild: a circuit for indirect object identification in GPT-2 small</em>, ICLR.</li>
+<li>Syed, Rager and Conmy (2024), <em>Attribution patching outperforms automated circuit discovery</em>, BlackboxNLP.</li>
+<li>Miller, Chughtai and Saunders (2024), <em>Transformer circuit faithfulness metrics are not robust</em>, COLM.</li>
+<li>Marks et al. (2025), <em>Sparse feature circuits: discovering and editing interpretable causal graphs in language models</em>, ICLR. Read it with lesson 6.</li>
+</ul>
+<p class="note">Going further: the circuit articles on <a href="https://learnmechinterp.com/topics/">Learn MI</a>, and the indirect object identification exercises in <a href="https://learn.arena.education">ARENA</a> section 1.4.1, which include path patching.</p>
+</section>
+<nav class="pager" aria-label="Lesson navigation"><a class="prev" href="lesson-3.html"><span>Previous</span>3 &#183; Activation patching</a><a class="next" href="lesson-5.html"><span>Next</span>5 &#183; Sparse autoencoders</a></nav></div></main></div><script>(function () {
   document.addEventListener('click', function (e) {
     var j = e.target.closest('[data-jump]');
     if (j) { var t = document.getElementById(j.dataset.jump); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
